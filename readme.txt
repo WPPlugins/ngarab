@@ -4,7 +4,7 @@ Donate link: https://paypal.me/gonzsky
 Tags: arabic, font, quran, typography, lpmq
 Requires at least: 5.0
 Tested up to: 6.9
-Stable tag: 3.0.0
+Stable tag: 3.1.0
 Requires PHP: 7.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -48,10 +48,21 @@ Navigate to **Settings -> (ng)Arab** in your WordPress dashboard to find all cus
 
 == Upgrade Notice ==
 
+= 3.1.0 =
+Arabic Number Conversion & Enhanced RTL Editor. This update adds support for converting Western digits to Arabic numerals and improves the right-to-left editing experience.
+
 = 3.0.0 =
 Initial Official Release. This version includes full Gutenberg support, premium typography, and repository-compliant security updates.
 
 == Changelog ==
+
+= 3.1.0 =
+* **Arabic Number Conversion**: Added feature to convert Western digits (0-9) to Arabic numerals (٠-٩).
+* **Text Alignment**: Added option for Left, Center, and Right alignment.
+* **Global Settings**: Added a toggle for global number conversion control.
+* **Shortcode & Block Support**: New `convert_num` and `align` attributes.
+* **Enhanced RTL Editor**: Improved right-to-left support and font styling in the editor modals.
+* **Font Update**: Optimized font stacks and set Scheherazade New as the default font.
 
 = 3.0.0 =
 * **Initial Official Release**.
