@@ -2,8 +2,8 @@
 /**
  * Plugin Name: (ng)Arab
  * Plugin URI: https://github.com/khoirulaksara/ngarab
- * Description: Mempercantik tampilan tulisan Arab di WordPress.
- * Version: 3.1.0
+ * Description: Display Quranic verses, Hadiths, and Arabic text in WordPress with beautiful typography and professional Arabic fonts.
+ * Version: 3.1.1
  * Author: Khoirul Aksara
  * Author URI: https://log.serat.us
  * License: GPL2
