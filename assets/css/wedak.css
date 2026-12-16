@@ -49,6 +49,17 @@
   opacity: 0.88;
 }
 
+/* Auto-Detect Standalone Arabic Paragraph (Right-Aligned Block) */
+.ngarab-auto-arab-block {
+  display: block;
+  font-family: var(--ng-arab-font-family);
+  font-size: var(--ng-arab-font-size);
+  line-height: var(--ng-arab-line-height);
+  direction: rtl;
+  text-align: right;
+  margin-bottom: 18px;
+}
+
 /* Inline Arabic Span (aligned with surrounding Latin text) */
 .arab-inline,
 .ngarab-auto-arab {
@@ -65,7 +76,8 @@
 
 /* Responsive Mobile Font Sizing */
 @media (max-width: 640px) {
-  .arab {
+  .arab,
+  .ngarab-auto-arab-block {
     font-size: var(--ng-arab-mobile-font-size) !important;
     line-height: calc(var(--ng-arab-line-height) * 0.9) !important;
   }

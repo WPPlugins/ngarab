@@ -41,19 +41,6 @@ function ngarab_auto_detect_arabic_content( $content ) {
 	$ayah_style   = ngarab_sanitize_ayah_style( get_option( 'ngarab_ayah_style', 'standard' ) );
 	$found        = false;
 
-	// Split HTML into tags/protected blocks vs plain text segments.
-	// Skips existing arab-container blocks, script, style, code, pre, textarea, and HTML tags.
-	$parts = preg_split(
-		'/(<div\b[^>]*class=["\'][^"\']*arab-container[^"\']*["\'][^>]*>.*?<\/div>\s*<\/div>|<script\b[^>]*>.*?<\/script>|<style\b[^>]*>.*?<\/style>|<code\b[^>]*>.*?<\/code>|<pre\b[^>]*>.*?<\/pre>|<textarea\b[^>]*>.*?<\/textarea>|<[^>]+>)/is',
-		$content,
-		-1,
-		PREG_SPLIT_DELIM_CAPTURE
-	);
-
-	if ( ! is_array( $parts ) ) {
-		return $content;
-	}
-
 	$inline_style = sprintf(
 		'--ng-arab-font-family: %s; --ng-arab-font-size: %dpt; --ng-arab-mobile-font-size: %dpt; --ng-arab-line-height: %dpx;',
 		$font_family,
@@ -61,6 +48,55 @@ function ngarab_auto_detect_arabic_content( $content ) {
 		$mobile_size,
 		$line_height
 	);
+
+	// Pass 1: Detect standalone Arabic-only paragraphs (<p>...</p> with no Latin letters)
+	// and style them as right-aligned RTL Arabic blocks.
+	$content = preg_replace_callback(
+		'/<p\b([^>]*)>(.*?)<\/p>/is',
+		static function ( $matches ) use ( $inline_style, $convert_nums, $ayah_style, $font_key, &$found ) {
+			$p_attrs = $matches[1];
+			$p_inner = $matches[2];
+
+			// Skip paragraphs already styled by (ng)Arab or containing code/pre/shortcodes.
+			if ( preg_match( '/(arab-container|ngarab-auto-arab|<code\b|<pre\b)/i', $p_attrs . $p_inner ) ) {
+				return $matches[0];
+			}
+
+			$plain = trim( html_entity_decode( strip_tags( $p_inner ), ENT_QUOTES, 'UTF-8' ) );
+			if ( '' === $plain ) {
+				return $matches[0];
+			}
+
+			// Must contain Arabic letters and NO Latin letters to be treated as a standalone Arabic paragraph.
+			if ( ! preg_match( '/\p{Arabic}/u', $plain ) || preg_match( '/[A-Za-z]/', $plain ) ) {
+				return $matches[0];
+			}
+
+			$found     = true;
+			$formatted = $convert_nums ? ngarab_convert_arabic_numbers( $p_inner ) : $p_inner;
+			$formatted = ngarab_format_ayah_markers( $formatted, $ayah_style, $font_key );
+
+			return '<p class="ngarab-auto-arab-block" lang="ar" dir="rtl" style="' . esc_attr( $inline_style ) . '">' . $formatted . '</p>';
+		},
+		$content
+	);
+
+	// Pass 2: Split remaining HTML into tags/protected blocks vs plain text segments
+	// to wrap inline Arabic phrases inside mixed Latin/Arabic text without changing alignment.
+	$parts = preg_split(
+		'/(<p\b[^>]*class=["\'][^"\']*ngarab-auto-arab-block[^"\']*["\'][^>]*>.*?<\/p>|<div\b[^>]*class=["\'][^"\']*arab-container[^"\']*["\'][^>]*>.*?<\/div>\s*<\/div>|<script\b[^>]*>.*?<\/script>|<style\b[^>]*>.*?<\/style>|<code\b[^>]*>.*?<\/code>|<pre\b[^>]*>.*?<\/pre>|<textarea\b[^>]*>.*?<\/textarea>|<[^>]+>)/is',
+		$content,
+		-1,
+		PREG_SPLIT_DELIM_CAPTURE
+	);
+
+	if ( ! is_array( $parts ) ) {
+		if ( $found ) {
+			wp_enqueue_style( 'ngarab-style' );
+			ngarab_enqueue_google_font( $font_key );
+		}
+		return $content;
+	}
 
 	// Match Arabic phrases (at least 4 Arabic characters/marks/spaces/punctuation/adjacent verse numbers).
 	$arabic_pattern = '/(\p{Arabic}[\p{Arabic}\p{Mn}\p{Cf}\s\x{060C}\x{061B}\x{061F}\x{0660}-\x{0669}\x{FD3E}\x{FD3F}()0-9]{3,})/u';

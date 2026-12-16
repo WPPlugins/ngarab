@@ -3,8 +3,8 @@ Contributors: khoirulaksara
 Donate link: https://paypal.me/gonzsky
 Tags: arabic, font, quran, typography, lpmq
 Requires at least: 5.8
-Tested up to: 7.0
-Stable tag: 3.4.2
+Tested up to: 7.2
+Stable tag: 3.4.3
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -57,6 +57,9 @@ This plugin optionally connects to the following third-party services only when 
 4. Block editor interface.
 
 == Upgrade Notice ==
+= 3.4.3 =
+Verified full compatibility with WordPress 7.2 (latest).
+
 = 3.4.2 =
 Added Inline Arabic Mode ([ngarab inline="1"]) so Arabic phrases sit neatly aligned inside Latin sentences without line breaks, plus refined Auto-Detect inline typography.
 
@@ -82,6 +85,10 @@ Arabic Number Conversion & Enhanced RTL Editor. This update adds support for con
 Initial Official Release. This version includes full Gutenberg support, premium typography, and repository-compliant security updates.
 
 == Changelog ==
+= 3.4.3 =
+* **Compatibility**: Tested and verified full compatibility with WordPress 7.2 (latest).
+* **Improved — Smart Auto-Detect Alignment**: Standalone Arabic-only paragraphs are now automatically styled as right-aligned RTL blocks (`.ngarab-auto-arab-block`), while Arabic phrases inside Latin sentences remain inline (`.ngarab-auto-arab`).
+
 = 3.4.2 =
 * **New — Inline Arabic Mode (`inline="1"`)**: Embed Arabic words or phrases seamlessly inside Latin paragraphs (`[ngarab inline="1"]صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ[/ngarab]`) using an isolated RTL `<span>` that scales and aligns naturally with surrounding text.
 * **Classic Editor**: Added an **Inline Mode** checkbox to the TinyMCE `(ng)Arab` dialog.
