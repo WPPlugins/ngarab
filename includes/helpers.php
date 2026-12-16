@@ -274,24 +274,34 @@ function ngarab_sanitize_card_theme( $value ) {
 /**
  * Format parenthesized verse numbers like (1) or (١) with Mushaf ornaments outside HTML tags.
  *
- * @param string $text  Input HTML/text string.
- * @param string $style Ornament style: 'standard', 'ornate', or 'end_of_ayah'.
+ * For LPMQ Isep Misbah, Arabic numerals already include native Mushaf ornamentation, so extra
+ * ornate brackets or end-of-ayah symbols are omitted to prevent double decoration.
+ *
+ * @param string $text     Input HTML/text string.
+ * @param string $style    Ornament style: 'standard', 'ornate', or 'end_of_ayah'.
+ * @param string $font_key Active font key (e.g. 'lpmq', 'amiri').
  * @return string
  */
-function ngarab_format_ayah_markers( $text, $style = 'standard' ) {
+function ngarab_format_ayah_markers( $text, $style = 'standard', $font_key = '' ) {
 	$style = ngarab_sanitize_ayah_style( $style );
 	if ( 'standard' === $style || ! is_string( $text ) || '' === $text ) {
 		return (string) $text;
 	}
 
+	$is_lpmq = ( 'lpmq' === $font_key );
+
 	$formatted = preg_replace_callback(
 		'/(<[^>]*>)|\(\s*([0-9\x{0660}-\x{0669}]+)\s*\)/u',
-		static function ( $matches ) use ( $style ) {
+		static function ( $matches ) use ( $style, $is_lpmq ) {
 			if ( ! empty( $matches[1] ) ) {
 				return $matches[1];
 			}
 
 			$num = $matches[2];
+			if ( $is_lpmq ) {
+				return '<span class="ngarab-ayah-mark ngarab-ayah-lpmq">' . $num . '</span>';
+			}
+
 			if ( 'ornate' === $style ) {
 				return '<span class="ngarab-ayah-mark">﴿' . $num . '﴾</span>';
 			}

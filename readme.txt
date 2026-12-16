@@ -4,7 +4,7 @@ Donate link: https://paypal.me/gonzsky
 Tags: arabic, font, quran, typography, lpmq
 Requires at least: 5.8
 Tested up to: 7.0
-Stable tag: 3.4.0
+Stable tag: 3.4.1
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -57,6 +57,9 @@ This plugin optionally connects to the following third-party services only when 
 4. Block editor interface.
 
 == Upgrade Notice ==
+= 3.4.1 =
+UX & bugfix polish: inline SVG icons on action buttons, middle default-size reset button with safe min/max zoom bounds, native LPMQ ayah ornament fix, tabbed Classic Editor modal with compact visual color picker, clean Basmalah stripping on Ayah 1, and multi-verse Murottal audio playlist support.
+
 = 3.4.0 =
 Enhanced Quran & Mushaf typography: Ayah number ornaments (﴿١﴾ / ۝١), full 114-Surah dropdown in Quick Quran Fetcher, 3 Quote Card PNG themes (Parchment, Emerald, Midnight), default Arabic numeral auto-conversion, and updated translations.
 
@@ -76,6 +79,13 @@ Arabic Number Conversion & Enhanced RTL Editor. This update adds support for con
 Initial Official Release. This version includes full Gutenberg support, premium typography, and repository-compliant security updates.
 
 == Changelog ==
+= 3.4.1 =
+* **UI Polish**: Added crisp inline SVG icons to Listen/Pause, Copy, WhatsApp, and Save Image action buttons (zero external icon library overhead).
+* **Reader Controls**: Added middle default-size reset button (`A-` | `A` | `A+`), safe min/max zoom limits with automatic disabled states, and proportional line-height scaling.
+* **Fix — LPMQ Isep Misbah Ornaments**: Automatically avoids double ayah ornamentation when using the LPMQ font (which already includes native Mushaf numeral ornaments).
+* **Fix — Classic Editor TinyMCE Modal**: Rebuilt dialog with native TinyMCE `tabpanel` layout (`Arabic Content` & `Style & Options`) and a compact 1-line visual color picker so it never overflows or collapses on shorter screens.
+* **Fix — Quran Fetcher**: Stripped prepended API Basmalah from Ayah 1 (for surahs other than Al-Fatihah and At-Taubah) and added full multi-verse Murottal audio playlist playback with CDN fallback.
+
 = 3.4.0 =
 * **New — Mushaf Ayah Number Ornaments**: Format verse numbers automatically with Standard `(١)`, Mushaf Ornate Brackets `﴿١﴾`, or End-of-Ayah `۝١` globally in Settings or per block/shortcode (`ayah_style="ornate"`).
 * **New — Full 114-Surah Selector**: Replaced the raw Surah number input in Quick Quran Fetcher with a complete dropdown of all 114 Surahs (`1. Al-Fatihah (الفاتحة)` to `114. An-Nas (الناس)`).

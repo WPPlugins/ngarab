@@ -40,19 +40,20 @@ document.addEventListener( 'DOMContentLoaded', function() {
 
 		clipboard.on( 'success', function( e ) {
 			const button = e.trigger;
+			const labelEl = button.querySelector( '.ngarab-btn-label' ) || button;
 			if ( ! button.dataset.originalLabel ) {
-				button.dataset.originalLabel = button.textContent;
+				button.dataset.originalLabel = labelEl.textContent;
 			}
 			if ( button._ngarabCopyTimer ) {
 				clearTimeout( button._ngarabCopyTimer );
 			}
 
 			button.classList.add( 'arab-copy-success' );
-			button.textContent = copiedText;
+			labelEl.textContent = copiedText;
 
 			button._ngarabCopyTimer = setTimeout( function() {
 				button.classList.remove( 'arab-copy-success' );
-				button.textContent = button.dataset.originalLabel;
+				labelEl.textContent = button.dataset.originalLabel;
 				button._ngarabCopyTimer = null;
 			}, 2000 );
 
@@ -64,6 +65,20 @@ document.addEventListener( 'DOMContentLoaded', function() {
 	let activeAudio = null;
 	let activeAudioBtn = null;
 
+	const PLAY_SVG_PATH = 'M8 5v14l11-7z';
+	const PAUSE_SVG_PATH = 'M6 5h4v14H6zm8 0h4v14h-4z';
+
+	const setAudioBtnState = function( btn, playing ) {
+		const labelEl = btn.querySelector( '.ngarab-btn-label' ) || btn;
+		const pathEl = btn.querySelector( 'svg path' );
+		btn.classList.toggle( 'is-active', playing );
+		btn.setAttribute( 'aria-pressed', playing ? 'true' : 'false' );
+		labelEl.textContent = playing ? pauseText : playText;
+		if ( pathEl ) {
+			pathEl.setAttribute( 'd', playing ? PAUSE_SVG_PATH : PLAY_SVG_PATH );
+		}
+	};
+
 	const stopActiveAudio = function() {
 		if ( activeAudio ) {
 			activeAudio.pause();
@@ -71,9 +86,7 @@ document.addEventListener( 'DOMContentLoaded', function() {
 			activeAudio = null;
 		}
 		if ( activeAudioBtn ) {
-			activeAudioBtn.classList.remove( 'is-active' );
-			activeAudioBtn.setAttribute( 'aria-pressed', 'false' );
-			activeAudioBtn.textContent = playText;
+			setAudioBtnState( activeAudioBtn, false );
 			activeAudioBtn = null;
 		}
 	};
@@ -194,14 +207,47 @@ document.addEventListener( 'DOMContentLoaded', function() {
 
 		const arabEl = container.querySelector( '.arab' );
 
-		// Font size zoom (A+ / A-).
+		const updateZoomState = function( nextSize ) {
+			const defaultSize = parseInt( container.dataset.defaultFontSize || '24', 10 );
+			const defaultMobile = parseInt( container.dataset.defaultMobileSize || '20', 10 );
+			const minSize = Math.max( 14, defaultSize - 10 );
+			const maxSize = Math.min( 44, defaultSize + 16 );
+			const clamped = Math.min( maxSize, Math.max( minSize, nextSize ) );
+			const diff = clamped - defaultSize;
+			const mobileNext = Math.min( 36, Math.max( 14, defaultMobile + diff ) );
+			const lineHeightNext = Math.round( clamped * 1.85 );
+
+			container.dataset.fontSize = String( clamped );
+			container.style.setProperty( '--ng-arab-font-size', clamped + 'pt' );
+			container.style.setProperty( '--ng-arab-mobile-font-size', mobileNext + 'pt' );
+			container.style.setProperty( '--ng-arab-line-height', lineHeightNext + 'px' );
+
+			const zoomOutBtn = container.querySelector( '.ngarab-zoom-out' );
+			const zoomInBtn = container.querySelector( '.ngarab-zoom-in' );
+			const zoomResetBtn = container.querySelector( '.ngarab-zoom-reset' );
+			if ( zoomOutBtn ) {
+				zoomOutBtn.disabled = clamped <= minSize;
+			}
+			if ( zoomInBtn ) {
+				zoomInBtn.disabled = clamped >= maxSize;
+			}
+			if ( zoomResetBtn ) {
+				zoomResetBtn.classList.toggle( 'is-active', clamped === defaultSize );
+			}
+		};
+
+		// Font size reset to default (middle A button).
+		if ( target.classList.contains( 'ngarab-zoom-reset' ) ) {
+			const defaultSize = parseInt( container.dataset.defaultFontSize || '24', 10 );
+			updateZoomState( defaultSize );
+			return;
+		}
+
+		// Font size zoom (A+ / A-) with min/max bounds.
 		if ( target.classList.contains( 'ngarab-zoom-in' ) || target.classList.contains( 'ngarab-zoom-out' ) ) {
-			const current = parseInt( container.dataset.fontSize || '24', 10 );
-			const delta = target.classList.contains( 'ngarab-zoom-in' ) ? 3 : -3;
-			const next = Math.min( 72, Math.max( 12, current + delta ) );
-			container.dataset.fontSize = String( next );
-			container.style.setProperty( '--ng-arab-font-size', next + 'pt' );
-			container.style.setProperty( '--ng-arab-mobile-font-size', Math.max( 12, next - 4 ) + 'pt' );
+			const current = parseInt( container.dataset.fontSize || container.dataset.defaultFontSize || '24', 10 );
+			const delta = target.classList.contains( 'ngarab-zoom-in' ) ? 2 : -2;
+			updateZoomState( current + delta );
 			return;
 		}
 
@@ -240,10 +286,12 @@ document.addEventListener( 'DOMContentLoaded', function() {
 			return;
 		}
 
-		// Audio Murottal Play/Pause.
+		// Audio Murottal Play/Pause (supports single URL or comma-separated verse playlist).
 		if ( target.classList.contains( 'ngarab-audio-btn' ) ) {
-			const audioUrl = target.dataset.audioUrl;
-			if ( ! audioUrl ) {
+			const rawUrls = ( target.dataset.audioUrl || '' ).split( ',' ).map( function( u ) {
+				return u.trim();
+			} ).filter( Boolean );
+			if ( ! rawUrls.length ) {
 				return;
 			}
 
@@ -253,17 +301,26 @@ document.addEventListener( 'DOMContentLoaded', function() {
 			}
 
 			stopActiveAudio();
-			const audio = new Audio( audioUrl );
-			activeAudio = audio;
+			let trackIndex = 0;
 			activeAudioBtn = target;
+			setAudioBtnState( target, true );
 
-			target.classList.add( 'is-active' );
-			target.setAttribute( 'aria-pressed', 'true' );
-			target.textContent = pauseText;
+			const playTrack = function( index ) {
+				if ( activeAudioBtn !== target || index >= rawUrls.length ) {
+					stopActiveAudio();
+					return;
+				}
+				const audio = new Audio( rawUrls[ index ] );
+				activeAudio = audio;
+				audio.addEventListener( 'ended', function() {
+					trackIndex += 1;
+					playTrack( trackIndex );
+				} );
+				audio.addEventListener( 'error', stopActiveAudio );
+				audio.play().catch( stopActiveAudio );
+			};
 
-			audio.addEventListener( 'ended', stopActiveAudio );
-			audio.addEventListener( 'error', stopActiveAudio );
-			audio.play().catch( stopActiveAudio );
+			playTrack( trackIndex );
 			return;
 		}
 

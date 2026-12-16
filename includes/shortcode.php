@@ -59,7 +59,12 @@ function ngarab_shortcode_handler( $atts, $content = null ) {
 	$ayah_style  = ! empty( $atts['ayah_style'] ) ? ngarab_sanitize_ayah_style( $atts['ayah_style'] ) : $default_ayah;
 	$color       = sanitize_hex_color( $atts['color'] );
 	$align       = ngarab_sanitize_align( $atts['align'] );
-	$audio_url   = ! empty( $atts['audio'] ) ? esc_url( $atts['audio'] ) : '';
+	$audio_url   = '';
+	if ( ! empty( $atts['audio'] ) ) {
+		$raw_urls   = array_map( 'trim', explode( ',', (string) $atts['audio'] ) );
+		$clean_urls = array_filter( array_map( 'esc_url', $raw_urls ) );
+		$audio_url  = implode( ',', $clean_urls );
+	}
 
 	$show_copy       = '' !== (string) $atts['copy'] ? ngarab_is_truthy( $atts['copy'] ) : ngarab_is_truthy( $atts['show_copy'] );
 	$show_share      = ngarab_is_truthy( $atts['show_share'] );
@@ -92,7 +97,7 @@ function ngarab_shortcode_handler( $atts, $content = null ) {
 	if ( $convert_num ) {
 		$rendered_content = ngarab_convert_arabic_numbers( $rendered_content );
 	}
-	$rendered_content = ngarab_format_ayah_markers( $rendered_content, $ayah_style );
+	$rendered_content = ngarab_format_ayah_markers( $rendered_content, $ayah_style, $font_key );
 
 	$plain_arabic = trim( wp_strip_all_tags( $rendered_content ) );
 	$has_meta     = ! empty( $atts['trans'] ) || ! empty( $atts['trj'] );
@@ -100,18 +105,23 @@ function ngarab_shortcode_handler( $atts, $content = null ) {
 	$container_classes = 'arab-container ngarab-style-' . $style_key;
 
 	$output = sprintf(
-		'<div class="%s" style="%s" data-font-size="%d" data-font-family="%s">',
+		'<div class="%s" style="%s" data-font-size="%d" data-default-font-size="%d" data-default-mobile-size="%d" data-font-family="%s">',
 		esc_attr( $container_classes ),
 		esc_attr( $container_style ),
 		(int) $font_size,
+		(int) $font_size,
+		(int) $mobile_size,
 		esc_attr( $font_family )
 	);
 
-	// Optional Reader Controls toolbar (A-, A+, Harakat toggle, Meta toggle).
+	// Optional Reader Controls toolbar (A-, Reset A, A+, Harakat toggle, Meta toggle).
 	if ( $reader_controls ) {
 		$output .= '<div class="ngarab-reader-bar" role="toolbar" aria-label="' . esc_attr__( 'Arabic reading controls', 'ngarab' ) . '">';
+		$output .= '<div class="ngarab-zoom-group" role="group" aria-label="' . esc_attr__( 'Font size controls', 'ngarab' ) . '">';
 		$output .= '<button type="button" class="ngarab-tool-btn ngarab-zoom-out" title="' . esc_attr__( 'Decrease font size', 'ngarab' ) . '" aria-label="' . esc_attr__( 'Decrease font size', 'ngarab' ) . '">A-</button>';
+		$output .= '<button type="button" class="ngarab-tool-btn ngarab-zoom-reset" title="' . esc_attr__( 'Reset to default size', 'ngarab' ) . '" aria-label="' . esc_attr__( 'Reset to default size', 'ngarab' ) . '">A</button>';
 		$output .= '<button type="button" class="ngarab-tool-btn ngarab-zoom-in" title="' . esc_attr__( 'Increase font size', 'ngarab' ) . '" aria-label="' . esc_attr__( 'Increase font size', 'ngarab' ) . '">A+</button>';
+		$output .= '</div>';
 		$output .= '<button type="button" class="ngarab-tool-btn ngarab-toggle-harakat" aria-pressed="false" title="' . esc_attr__( 'Toggle harakat (diacritics)', 'ngarab' ) . '">' . esc_html__( 'Harakat', 'ngarab' ) . '</button>';
 		if ( $has_meta ) {
 			$output .= '<button type="button" class="ngarab-tool-btn ngarab-toggle-meta" aria-pressed="false" title="' . esc_attr__( 'Toggle translation', 'ngarab' ) . '">' . esc_html__( 'Translation', 'ngarab' ) . '</button>';
@@ -133,37 +143,46 @@ function ngarab_shortcode_handler( $atts, $content = null ) {
 		$output .= '</div>';
 	}
 
-	// Action Bar (Audio, Copy, WhatsApp Share, Quote Card PNG).
+	// Action Bar (Audio, Copy, WhatsApp Share, Quote Card PNG) with inline SVG icons.
 	if ( $show_copy || $show_share || ! empty( $audio_url ) ) {
+		$icon_play  = '<svg class="ngarab-icon ngarab-icon-play" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+		$icon_copy  = '<svg class="ngarab-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+		$icon_wa    = '<svg class="ngarab-icon" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.46 0 .1 5.36.1 11.96c0 2.1.55 4.16 1.6 5.97L0 24l6.23-1.63a11.9 11.9 0 0 0 5.83 1.49h.01c6.6 0 11.96-5.36 11.96-11.96 0-3.2-1.24-6.2-3.51-8.42zM12.07 21.8h-.01a9.9 9.9 0 0 1-5.04-1.38l-.36-.21-3.7.97.99-3.61-.24-.37a9.86 9.86 0 0 1-1.52-5.24c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.13 1.03 7 2.9a9.82 9.82 0 0 1 2.89 7c0 5.46-4.44 9.83-9.91 9.83zm5.43-7.4c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.27.49 1.7.63.72.23 1.37.2 1.88.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z"/></svg>';
+		$icon_image = '<svg class="ngarab-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>';
+
 		$output .= '<div class="ngarab-actions">';
 
 		if ( ! empty( $audio_url ) ) {
 			$output .= sprintf(
-				'<button type="button" class="ngarab-action-btn ngarab-audio-btn" data-audio-url="%s" aria-pressed="false">%s</button>',
-				esc_url( $audio_url ),
+				'<button type="button" class="ngarab-action-btn ngarab-audio-btn" data-audio-url="%s" aria-pressed="false">%s<span class="ngarab-btn-label">%s</span></button>',
+				esc_attr( $audio_url ),
+				$icon_play,
 				esc_html__( 'Listen', 'ngarab' )
 			);
 		}
 
 		if ( $show_copy ) {
 			$output .= sprintf(
-				'<button type="button" class="ngarab-action-btn arab-copy-btn" data-clipboard-text="%s">%s</button>',
+				'<button type="button" class="ngarab-action-btn arab-copy-btn" data-clipboard-text="%s">%s<span class="ngarab-btn-label">%s</span></button>',
 				esc_attr( $plain_arabic ),
+				$icon_copy,
 				esc_html__( 'Copy', 'ngarab' )
 			);
 		}
 
 		if ( $show_share ) {
 			$output .= sprintf(
-				'<button type="button" class="ngarab-action-btn ngarab-wa-btn" data-arabic="%s" data-translation="%s">%s</button>',
+				'<button type="button" class="ngarab-action-btn ngarab-wa-btn" data-arabic="%s" data-translation="%s">%s<span class="ngarab-btn-label">%s</span></button>',
 				esc_attr( $plain_arabic ),
 				esc_attr( $atts['trj'] ),
+				$icon_wa,
 				esc_html__( 'WhatsApp', 'ngarab' )
 			);
 			$output .= sprintf(
-				'<button type="button" class="ngarab-action-btn ngarab-card-btn" data-arabic="%s" data-translation="%s">%s</button>',
+				'<button type="button" class="ngarab-action-btn ngarab-card-btn" data-arabic="%s" data-translation="%s">%s<span class="ngarab-btn-label">%s</span></button>',
 				esc_attr( $plain_arabic ),
 				esc_attr( $atts['trj'] ),
+				$icon_image,
 				esc_html__( 'Save Image', 'ngarab' )
 			);
 		}

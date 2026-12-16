@@ -73,10 +73,10 @@ function ngarab_auto_detect_arabic_content( $content ) {
 
 		$replaced = preg_replace_callback(
 			$arabic_pattern,
-			static function ( $matches ) use ( $inline_style, $convert_nums, $ayah_style, &$found ) {
+			static function ( $matches ) use ( $inline_style, $convert_nums, $ayah_style, $font_key, &$found ) {
 				$found = true;
 				$text  = $convert_nums ? ngarab_convert_arabic_numbers( $matches[1] ) : $matches[1];
-				$text  = ngarab_format_ayah_markers( $text, $ayah_style );
+				$text  = ngarab_format_ayah_markers( $text, $ayah_style, $font_key );
 				return '<span class="ngarab-auto-arab" lang="ar" dir="rtl" style="' . esc_attr( $inline_style ) . '">' . $text . '</span>';
 			},
 			$segment

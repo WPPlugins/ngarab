@@ -39,11 +39,12 @@ document.addEventListener( 'DOMContentLoaded', function() {
 
 		const num = ( convertInput && convertInput.checked ) ? '١' : '1';
 		const ayahStyle = ayahStyleSelect ? ayahStyleSelect.value : 'standard';
+		const isLpmq = select && select.value === 'lpmq';
 		let marker = ' (' + num + ')';
 		if ( ayahStyle === 'ornate' ) {
-			marker = ' ﴿' + num + '﴾';
+			marker = isLpmq ? ( ' ' + num ) : ( ' ﴿' + num + '﴾' );
 		} else if ( ayahStyle === 'end_of_ayah' ) {
-			marker = ' ۝' + num;
+			marker = isLpmq ? ( ' ' + num ) : ( ' ۝' + num );
 		}
 		preview.textContent = baseVerse + marker;
 

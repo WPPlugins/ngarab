@@ -208,7 +208,7 @@ function ngarab_register_quran_rest_route() {
  * @return array|WP_Error Parsed verse payload or WP_Error.
  */
 function ngarab_fetch_single_ayah( $surah, $ayah, $lang = 'id' ) {
-	$cache_key = sprintf( 'ngarab_quran_%d_%d_%s', $surah, $ayah, $lang );
+	$cache_key = sprintf( 'ngarab_quran_v2_%d_%d_%s', $surah, $ayah, $lang );
 	$cached    = get_transient( $cache_key );
 	if ( false !== $cached && is_array( $cached ) ) {
 		return $cached;
@@ -250,6 +250,7 @@ function ngarab_fetch_single_ayah( $surah, $ayah, $lang = 'id' ) {
 	$translation     = '';
 	$audio           = '';
 	$surah_name      = '';
+	$global_number   = 0;
 
 	foreach ( $body['data'] as $edition_item ) {
 		if ( empty( $edition_item['edition']['identifier'] ) ) {
@@ -259,16 +260,35 @@ function ngarab_fetch_single_ayah( $surah, $ayah, $lang = 'id' ) {
 		if ( empty( $surah_name ) && ! empty( $edition_item['surah']['englishName'] ) ) {
 			$surah_name = sanitize_text_field( $edition_item['surah']['englishName'] );
 		}
+		if ( 0 === $global_number && ! empty( $edition_item['number'] ) ) {
+			$global_number = absint( $edition_item['number'] );
+		}
 
 		if ( 'quran-uthmani' === $identifier ) {
 			$arabic = wp_kses_post( $edition_item['text'] ?? '' );
+			// AlQuran Cloud prepends Basmalah to Ayah 1 of every surah except Al-Fatihah (1) and At-Taubah (9).
+			if ( 1 === $ayah && 1 !== $surah && 9 !== $surah ) {
+				$arabic = preg_replace(
+					'/^\x{FEFF}?\s*بِسْمِ\s+[\x{0671}ا]لل[َّّٰ]*هِ\s+[\x{0671}ا]لر[َّّ]*حْمَ[ٰـ]*نِ\s+[\x{0671}ا]لر[َّّ]*حِيمِ\s*/u',
+					'',
+					$arabic
+				);
+			}
 		} elseif ( 'en.transliteration' === $identifier ) {
 			$transliteration = sanitize_text_field( $edition_item['text'] ?? '' );
 		} elseif ( $translation_edition === $identifier ) {
 			$translation = sanitize_text_field( $edition_item['text'] ?? '' );
 		} elseif ( 'ar.alafasy' === $identifier ) {
-			$audio = esc_url_raw( $edition_item['audio'] ?? '' );
+			if ( ! empty( $edition_item['audio'] ) ) {
+				$audio = esc_url_raw( $edition_item['audio'] );
+			} elseif ( ! empty( $edition_item['audioSecondary'][0] ) ) {
+				$audio = esc_url_raw( $edition_item['audioSecondary'][0] );
+			}
 		}
+	}
+
+	if ( empty( $audio ) && $global_number > 0 ) {
+		$audio = sprintf( 'https://cdn.islamic.network/quran/audio/128/ar.alafasy/%d.mp3', $global_number );
 	}
 
 	$result = array(
@@ -314,7 +334,7 @@ function ngarab_rest_fetch_quran_verse( WP_REST_Request $request ) {
 	$arabic_parts = array();
 	$trans_parts  = array();
 	$trj_parts    = array();
-	$audio_url    = '';
+	$audio_urls   = array();
 	$surah_name   = '';
 
 	for ( $current = $ayah; $current <= $end_ayah; $current++ ) {
@@ -326,8 +346,8 @@ function ngarab_rest_fetch_quran_verse( WP_REST_Request $request ) {
 		if ( '' === $surah_name && ! empty( $verse['surahName'] ) ) {
 			$surah_name = $verse['surahName'];
 		}
-		if ( '' === $audio_url && ! empty( $verse['audio'] ) ) {
-			$audio_url = $verse['audio'];
+		if ( ! empty( $verse['audio'] ) ) {
+			$audio_urls[] = $verse['audio'];
 		}
 
 		$marker         = sprintf( ' (%d)', $current );
@@ -349,7 +369,7 @@ function ngarab_rest_fetch_quran_verse( WP_REST_Request $request ) {
 			'arabText'  => implode( ' ', $arabic_parts ),
 			'trans'     => implode( ' ', $trans_parts ),
 			'trj'       => implode( ' ', $trj_parts ) . ' (' . $ref_label . ')',
-			'audioUrl'  => ( $end_ayah === $ayah ) ? $audio_url : '',
+			'audioUrl'  => implode( ',', $audio_urls ),
 			'reference' => $ref_label,
 		)
 	);
