@@ -28,21 +28,23 @@ function ngarab_register_block() {
 		true
 	);
 
-	$default_convert_num     = (bool) get_option( 'ngarab_convert_numbers', false );
+	$default_convert_num     = (bool) get_option( 'ngarab_convert_numbers', true );
 	$default_reader_controls = (bool) get_option( 'ngarab_reader_controls', false );
 
-	// Pass saved global defaults to the block editor.
+	// Pass saved global defaults and 114 Surah list to the block editor.
 	wp_localize_script(
 		'ngarab-block-js',
 		'ngarabBlockDefaults',
 		array(
 			'defaultFont'           => ngarab_sanitize_font_family( get_option( 'ngarab_font_family', ngarab_get_default_font() ) ),
 			'defaultStyle'          => ngarab_sanitize_style_preset( get_option( 'ngarab_default_style', 'default' ) ),
+			'defaultAyahStyle'      => ngarab_sanitize_ayah_style( get_option( 'ngarab_ayah_style', 'standard' ) ),
 			'defaultFontSize'       => ngarab_sanitize_font_size( get_option( 'ngarab_font_size', 24 ) ),
 			'defaultMobileFontSize' => ngarab_sanitize_mobile_font_size( get_option( 'ngarab_mobile_font_size', 20 ) ),
 			'defaultLineHeight'     => ngarab_sanitize_line_height( get_option( 'ngarab_line_height', 45 ) ),
 			'defaultConvertNum'     => $default_convert_num,
 			'defaultReaderControls' => $default_reader_controls,
+			'surahOptions'          => ngarab_get_surah_options(),
 		)
 	);
 
@@ -80,6 +82,10 @@ function ngarab_register_block() {
 			'default' => '',
 		),
 		'stylePreset'    => array(
+			'type'    => 'string',
+			'default' => '',
+		),
+		'ayahStyle'      => array(
 			'type'    => 'string',
 			'default' => '',
 		),
@@ -164,13 +170,14 @@ function ngarab_register_block() {
  * @return string Rendered HTML.
  */
 function ngarab_block_render_callback( $attributes, $content = '' ) {
-	$default_convert_num     = (bool) get_option( 'ngarab_convert_numbers', false );
+	$default_convert_num     = (bool) get_option( 'ngarab_convert_numbers', true );
 	$default_reader_controls = (bool) get_option( 'ngarab_reader_controls', false );
 
 	// Map Gutenberg attributes to shortcode attributes safely.
 	$atts = array(
 		'font'            => isset( $attributes['font'] ) ? $attributes['font'] : '',
 		'style'           => isset( $attributes['stylePreset'] ) ? $attributes['stylePreset'] : '',
+		'ayah_style'      => isset( $attributes['ayahStyle'] ) ? $attributes['ayahStyle'] : '',
 		'color'           => isset( $attributes['color'] ) ? $attributes['color'] : '',
 		'size'            => ! empty( $attributes['fontSize'] ) ? (int) $attributes['fontSize'] : '',
 		'mobile_size'     => ! empty( $attributes['mobileFontSize'] ) ? (int) $attributes['mobileFontSize'] : '',

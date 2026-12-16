@@ -155,6 +155,19 @@ class Ngarab_Elementor_Widget extends \Elementor\Widget_Base {
 		);
 
 		$this->add_control(
+			'ayah_style',
+			array(
+				'label'   => __( 'Ayah Number Ornament', 'ngarab' ),
+				'type'    => \Elementor\Controls_Manager::SELECT,
+				'default' => '',
+				'options' => array_merge(
+					array( '' => __( 'Default (from Settings)', 'ngarab' ) ),
+					ngarab_get_ayah_styles()
+				),
+			)
+		);
+
+		$this->add_control(
 			'align',
 			array(
 				'label'   => __( 'Text Alignment', 'ngarab' ),
@@ -279,6 +292,7 @@ class Ngarab_Elementor_Widget extends \Elementor\Widget_Base {
 		$atts = array(
 			'font'            => $settings['font'] ?? '',
 			'style'           => $settings['style_preset'] ?? '',
+			'ayah_style'      => $settings['ayah_style'] ?? '',
 			'align'           => $settings['align'] ?? 'right',
 			'color'           => $settings['color'] ?? '',
 			'size'            => ! empty( $settings['size'] ) ? $settings['size'] : '',

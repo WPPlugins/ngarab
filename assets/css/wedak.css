@@ -42,6 +42,13 @@
   direction: rtl !important;
 }
 
+/* Ayah Number Ornament */
+.ngarab-ayah-mark {
+  display: inline-block;
+  margin-inline: 0.15em;
+  opacity: 0.88;
+}
+
 /* Auto-Detect Inline Arabic Span */
 .ngarab-auto-arab {
   font-family: var(--ng-arab-font-family);
@@ -175,21 +182,33 @@
   opacity: 1 !important;
 }
 
-/* TinyMCE Editor Preview */
+/* TinyMCE Editor Modal & Preview */
+.mce-ngarab-mce-modal {
+  max-width: 95vw !important;
+  max-height: 90vh !important;
+}
+
+.mce-ngarab-mce-modal .mce-window-body {
+  max-height: 75vh !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+}
+
 .mce-ngarab-preview {
-  padding: 20px;
+  padding: 10px 14px;
   background: #f9f9f9;
   border: 1px dashed #ccc;
   text-align: right;
   direction: rtl;
-  font-size: 30pt;
-  line-height: 1.5;
-  min-height: 80px;
+  font-size: 22pt;
+  line-height: 1.45;
+  min-height: 52px;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 4px;
-  margin: 10px 0;
+  margin: 0;
+  box-sizing: border-box;
 }
 
 .mce-ngarab-rtl-field,

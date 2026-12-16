@@ -32,12 +32,14 @@ function ngarab_auto_detect_arabic_content( $content ) {
 		return $content;
 	}
 
-	$font_key    = ngarab_sanitize_font_family( get_option( 'ngarab_font_family', ngarab_get_default_font() ) );
-	$font_family = ngarab_get_font_family( $font_key );
-	$font_size   = ngarab_sanitize_font_size( get_option( 'ngarab_font_size', 24 ) );
-	$mobile_size = ngarab_sanitize_mobile_font_size( get_option( 'ngarab_mobile_font_size', 20 ) );
-	$line_height = ngarab_sanitize_line_height( get_option( 'ngarab_line_height', 45 ) );
-	$found       = false;
+	$font_key     = ngarab_sanitize_font_family( get_option( 'ngarab_font_family', ngarab_get_default_font() ) );
+	$font_family  = ngarab_get_font_family( $font_key );
+	$font_size    = ngarab_sanitize_font_size( get_option( 'ngarab_font_size', 24 ) );
+	$mobile_size  = ngarab_sanitize_mobile_font_size( get_option( 'ngarab_mobile_font_size', 20 ) );
+	$line_height  = ngarab_sanitize_line_height( get_option( 'ngarab_line_height', 45 ) );
+	$convert_nums = (bool) get_option( 'ngarab_convert_numbers', true );
+	$ayah_style   = ngarab_sanitize_ayah_style( get_option( 'ngarab_ayah_style', 'standard' ) );
+	$found        = false;
 
 	// Split HTML into tags/protected blocks vs plain text segments.
 	// Skips existing arab-container blocks, script, style, code, pre, textarea, and HTML tags.
@@ -60,8 +62,8 @@ function ngarab_auto_detect_arabic_content( $content ) {
 		$line_height
 	);
 
-	// Match Arabic phrases (at least 4 Arabic characters/marks/spaces/punctuation).
-	$arabic_pattern = '/(\p{Arabic}[\p{Arabic}\p{Mn}\p{Cf}\s\x{060C}\x{061B}\x{061F}\x{0660}-\x{0669}\x{FD3E}\x{FD3F}()]{3,})/u';
+	// Match Arabic phrases (at least 4 Arabic characters/marks/spaces/punctuation/adjacent verse numbers).
+	$arabic_pattern = '/(\p{Arabic}[\p{Arabic}\p{Mn}\p{Cf}\s\x{060C}\x{061B}\x{061F}\x{0660}-\x{0669}\x{FD3E}\x{FD3F}()0-9]{3,})/u';
 
 	foreach ( $parts as $index => $segment ) {
 		// Even indices are text nodes outside tags; odd indices are tags/protected blocks.
@@ -71,9 +73,11 @@ function ngarab_auto_detect_arabic_content( $content ) {
 
 		$replaced = preg_replace_callback(
 			$arabic_pattern,
-			static function ( $matches ) use ( $inline_style, &$found ) {
+			static function ( $matches ) use ( $inline_style, $convert_nums, $ayah_style, &$found ) {
 				$found = true;
-				return '<span class="ngarab-auto-arab" lang="ar" dir="rtl" style="' . esc_attr( $inline_style ) . '">' . $matches[1] . '</span>';
+				$text  = $convert_nums ? ngarab_convert_arabic_numbers( $matches[1] ) : $matches[1];
+				$text  = ngarab_format_ayah_markers( $text, $ayah_style );
+				return '<span class="ngarab-auto-arab" lang="ar" dir="rtl" style="' . esc_attr( $inline_style ) . '">' . $text . '</span>';
 			},
 			$segment
 		);

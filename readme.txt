@@ -4,7 +4,7 @@ Donate link: https://paypal.me/gonzsky
 Tags: arabic, font, quran, typography, lpmq
 Requires at least: 5.8
 Tested up to: 7.0
-Stable tag: 3.3.0
+Stable tag: 3.4.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -57,6 +57,9 @@ This plugin optionally connects to the following third-party services only when 
 4. Block editor interface.
 
 == Upgrade Notice ==
+= 3.4.0 =
+Enhanced Quran & Mushaf typography: Ayah number ornaments (﴿١﴾ / ۝١), full 114-Surah dropdown in Quick Quran Fetcher, 3 Quote Card PNG themes (Parchment, Emerald, Midnight), default Arabic numeral auto-conversion, and updated translations.
+
 = 3.3.0 =
 Major feature upgrade: Quick Quran Verse Fetcher, 4 Card Style Presets, Interactive Reader Controls (A-/A+, Harakat & Translation toggle), WhatsApp Share & PNG Quote Card export, Auto-Detect Arabic mode, native Elementor widget, and responsive Desktop/Mobile sizing.
 
@@ -73,6 +76,13 @@ Arabic Number Conversion & Enhanced RTL Editor. This update adds support for con
 Initial Official Release. This version includes full Gutenberg support, premium typography, and repository-compliant security updates.
 
 == Changelog ==
+= 3.4.0 =
+* **New — Mushaf Ayah Number Ornaments**: Format verse numbers automatically with Standard `(١)`, Mushaf Ornate Brackets `﴿١﴾`, or End-of-Ayah `۝١` globally in Settings or per block/shortcode (`ayah_style="ornate"`).
+* **New — Full 114-Surah Selector**: Replaced the raw Surah number input in Quick Quran Fetcher with a complete dropdown of all 114 Surahs (`1. Al-Fatihah (الفاتحة)` to `114. An-Nas (الناس)`).
+* **New — 3 Quote Card PNG Themes**: Choose between Warm Parchment & Gold, Emerald Classic (Islamic Green), and Midnight Gold (Dark Elegant) for the Save Image quote card generator.
+* **Improved — Auto-Convert Arabic Numerals by Default**: Western digits (`0-9`) now automatically convert to Arabic numerals (`٠-٩`) out of the box across shortcodes, Gutenberg blocks, Elementor widgets, and Auto-Detect Arabic mode (can still be toggled off globally or per block).
+* **i18n**: Updated `languages/ngarab.pot` with all 129 translatable strings.
+
 = 3.3.0 =
 * **New — Quick Quran Verse Fetcher**: Built-in Gutenberg sidebar tool backed by a cached WordPress REST proxy (`ngarab/v1/quran`) to fetch Arabic Uthmani text, transliteration, Indonesian/English translation, and optional Murottal audio.
 * **New — 4 Visual Style Presets**: Added Minimalist, Mushaf Frame, Callout Accent, and Clean Card (Dark-Mode Aware) styles globally and per block/shortcode (`style="mushaf"`).

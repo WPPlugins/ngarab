@@ -67,10 +67,30 @@ function ngarab_register_settings() {
 
 	register_setting(
 		'ngarab_settings_group',
+		'ngarab_ayah_style',
+		array(
+			'type'              => 'string',
+			'default'           => 'standard',
+			'sanitize_callback' => 'ngarab_sanitize_ayah_style',
+		)
+	);
+
+	register_setting(
+		'ngarab_settings_group',
+		'ngarab_card_theme',
+		array(
+			'type'              => 'string',
+			'default'           => 'parchment',
+			'sanitize_callback' => 'ngarab_sanitize_card_theme',
+		)
+	);
+
+	register_setting(
+		'ngarab_settings_group',
 		'ngarab_convert_numbers',
 		array(
 			'type'              => 'boolean',
-			'default'           => false,
+			'default'           => true,
 			'sanitize_callback' => 'rest_sanitize_boolean',
 		)
 	);
@@ -110,13 +130,17 @@ function ngarab_settings_page() {
 	$author_name     = 'Khoirul Aksara';
 	$current_font    = ngarab_sanitize_font_family( get_option( 'ngarab_font_family', ngarab_get_default_font() ) );
 	$current_style   = ngarab_sanitize_style_preset( get_option( 'ngarab_default_style', 'default' ) );
+	$current_ayah    = ngarab_sanitize_ayah_style( get_option( 'ngarab_ayah_style', 'standard' ) );
+	$current_card    = ngarab_sanitize_card_theme( get_option( 'ngarab_card_theme', 'parchment' ) );
 	$font_size       = ngarab_sanitize_font_size( get_option( 'ngarab_font_size', 24 ) );
 	$mobile_size     = ngarab_sanitize_mobile_font_size( get_option( 'ngarab_mobile_font_size', 20 ) );
 	$line_height     = ngarab_sanitize_line_height( get_option( 'ngarab_line_height', 45 ) );
-	$convert_nums    = (bool) get_option( 'ngarab_convert_numbers', false );
+	$convert_nums    = (bool) get_option( 'ngarab_convert_numbers', true );
 	$reader_controls = (bool) get_option( 'ngarab_reader_controls', false );
 	$auto_detect     = (bool) get_option( 'ngarab_auto_detect', false );
 	$style_presets   = ngarab_get_style_presets();
+	$ayah_styles     = ngarab_get_ayah_styles();
+	$card_themes     = ngarab_get_card_themes();
 	?>
 	<div class="wrap ngarab-settings-wrap">
 		<header class="ngarab-header">
@@ -182,6 +206,30 @@ function ngarab_settings_page() {
 									</select>
 								</td>
 							</tr>
+							<tr valign="top">
+								<th scope="row"><label for="ngarab_ayah_style_select"><?php esc_html_e( 'Ayah Number Ornament', 'ngarab' ); ?></label></th>
+								<td>
+									<select name="ngarab_ayah_style" id="ngarab_ayah_style_select">
+										<?php foreach ( $ayah_styles as $ayah_key => $ayah_label ) : ?>
+											<option value="<?php echo esc_attr( $ayah_key ); ?>" <?php selected( $current_ayah, $ayah_key ); ?>>
+												<?php echo esc_html( $ayah_label ); ?>
+											</option>
+										<?php endforeach; ?>
+									</select>
+								</td>
+							</tr>
+							<tr valign="top">
+								<th scope="row"><label for="ngarab_card_theme_select"><?php esc_html_e( 'Quote Card PNG Theme', 'ngarab' ); ?></label></th>
+								<td>
+									<select name="ngarab_card_theme" id="ngarab_card_theme_select">
+										<?php foreach ( $card_themes as $theme_key => $theme_label ) : ?>
+											<option value="<?php echo esc_attr( $theme_key ); ?>" <?php selected( $current_card, $theme_key ); ?>>
+												<?php echo esc_html( $theme_label ); ?>
+											</option>
+										<?php endforeach; ?>
+									</select>
+								</td>
+							</tr>
 						</table>
 
 						<h2><?php esc_html_e( 'Interactive & Smart Features', 'ngarab' ); ?></h2>
@@ -218,7 +266,7 @@ function ngarab_settings_page() {
 						<div class="ngarab-preview-container">
 							<span class="ngarab-preview-label"><?php esc_html_e( 'Live Preview', 'ngarab' ); ?></span>
 							<div class="ngarab-preview-box" id="ngarab-preview-wrapper">
-								<div id="ngarab-settings-preview" lang="ar" dir="rtl">بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ</div>
+								<div id="ngarab-settings-preview" lang="ar" dir="rtl">بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ (1)</div>
 							</div>
 						</div>
 

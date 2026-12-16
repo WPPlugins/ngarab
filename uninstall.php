@@ -25,6 +25,8 @@ $ngarab_options = array(
 	'ngarab_line_height',
 	'ngarab_font_family',
 	'ngarab_default_style',
+	'ngarab_ayah_style',
+	'ngarab_card_theme',
 	'ngarab_convert_numbers',
 	'ngarab_reader_controls',
 	'ngarab_auto_detect',

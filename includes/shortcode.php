@@ -22,7 +22,8 @@ function ngarab_shortcode_handler( $atts, $content = null ) {
 	$default_height  = ngarab_sanitize_line_height( get_option( 'ngarab_line_height', 45 ) );
 	$default_font    = ngarab_sanitize_font_family( get_option( 'ngarab_font_family', ngarab_get_default_font() ) );
 	$default_style   = ngarab_sanitize_style_preset( get_option( 'ngarab_default_style', 'default' ) );
-	$default_conv    = (bool) get_option( 'ngarab_convert_numbers', false );
+	$default_ayah    = ngarab_sanitize_ayah_style( get_option( 'ngarab_ayah_style', 'standard' ) );
+	$default_conv    = (bool) get_option( 'ngarab_convert_numbers', true );
 	$default_readers = (bool) get_option( 'ngarab_reader_controls', false );
 
 	$atts = shortcode_atts(
@@ -32,6 +33,7 @@ function ngarab_shortcode_handler( $atts, $content = null ) {
 			'height'          => $default_height,
 			'font'            => $default_font,
 			'style'           => $default_style,
+			'ayah_style'      => $default_ayah,
 			'color'           => '',
 			'trans'           => '', // Transliteration.
 			'trj'             => '', // Translation.
@@ -54,6 +56,7 @@ function ngarab_shortcode_handler( $atts, $content = null ) {
 	$mobile_size = ! empty( $atts['mobile_size'] ) ? ngarab_sanitize_font_size( $atts['mobile_size'], $default_mobile ) : $default_mobile;
 	$line_height = ! empty( $atts['height'] ) ? ngarab_sanitize_line_height( $atts['height'] ) : $default_height;
 	$style_key   = ! empty( $atts['style'] ) ? ngarab_sanitize_style_preset( $atts['style'] ) : $default_style;
+	$ayah_style  = ! empty( $atts['ayah_style'] ) ? ngarab_sanitize_ayah_style( $atts['ayah_style'] ) : $default_ayah;
 	$color       = sanitize_hex_color( $atts['color'] );
 	$align       = ngarab_sanitize_align( $atts['align'] );
 	$audio_url   = ! empty( $atts['audio'] ) ? esc_url( $atts['audio'] ) : '';
@@ -89,6 +92,7 @@ function ngarab_shortcode_handler( $atts, $content = null ) {
 	if ( $convert_num ) {
 		$rendered_content = ngarab_convert_arabic_numbers( $rendered_content );
 	}
+	$rendered_content = ngarab_format_ayah_markers( $rendered_content, $ayah_style );
 
 	$plain_arabic = trim( wp_strip_all_tags( $rendered_content ) );
 	$has_meta     = ! empty( $atts['trans'] ) || ! empty( $atts['trj'] );
@@ -202,6 +206,7 @@ function ngarab_frontend_assets() {
 			'play_text'   => __( 'Listen', 'ngarab' ),
 			'pause_text'  => __( 'Pause', 'ngarab' ),
 			'site_name'   => get_bloginfo( 'name' ),
+			'card_theme'  => ngarab_sanitize_card_theme( get_option( 'ngarab_card_theme', 'parchment' ) ),
 		)
 	);
 

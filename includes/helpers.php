@@ -222,6 +222,89 @@ function ngarab_is_truthy( $value ) {
 }
 
 /**
+ * Get available Ayah number ornament styles.
+ *
+ * @return array<string, string>
+ */
+function ngarab_get_ayah_styles() {
+	return array(
+		'standard'    => __( 'Standard Parentheses — (١)', 'ngarab' ),
+		'ornate'      => __( 'Mushaf Ornate Brackets — ﴿١﴾', 'ngarab' ),
+		'end_of_ayah' => __( 'End-of-Ayah Symbol — ۝١', 'ngarab' ),
+	);
+}
+
+/**
+ * Sanitize Ayah ornament style against the allowlist.
+ *
+ * @param mixed $value Raw ayah style value.
+ * @return string
+ */
+function ngarab_sanitize_ayah_style( $value ) {
+	$allowed = array_keys( ngarab_get_ayah_styles() );
+	$value   = is_string( $value ) ? strtolower( trim( $value ) ) : '';
+	return in_array( $value, $allowed, true ) ? $value : 'standard';
+}
+
+/**
+ * Get available Quote Card PNG themes.
+ *
+ * @return array<string, string>
+ */
+function ngarab_get_card_themes() {
+	return array(
+		'parchment' => __( 'Warm Parchment & Gold (Light)', 'ngarab' ),
+		'emerald'   => __( 'Emerald Classic (Islamic Green)', 'ngarab' ),
+		'midnight'  => __( 'Midnight Gold (Dark Elegant)', 'ngarab' ),
+	);
+}
+
+/**
+ * Sanitize Quote Card PNG theme against the allowlist.
+ *
+ * @param mixed $value Raw theme key.
+ * @return string
+ */
+function ngarab_sanitize_card_theme( $value ) {
+	$allowed = array_keys( ngarab_get_card_themes() );
+	$value   = is_string( $value ) ? strtolower( trim( $value ) ) : '';
+	return in_array( $value, $allowed, true ) ? $value : 'parchment';
+}
+
+/**
+ * Format parenthesized verse numbers like (1) or (١) with Mushaf ornaments outside HTML tags.
+ *
+ * @param string $text  Input HTML/text string.
+ * @param string $style Ornament style: 'standard', 'ornate', or 'end_of_ayah'.
+ * @return string
+ */
+function ngarab_format_ayah_markers( $text, $style = 'standard' ) {
+	$style = ngarab_sanitize_ayah_style( $style );
+	if ( 'standard' === $style || ! is_string( $text ) || '' === $text ) {
+		return (string) $text;
+	}
+
+	$formatted = preg_replace_callback(
+		'/(<[^>]*>)|\(\s*([0-9\x{0660}-\x{0669}]+)\s*\)/u',
+		static function ( $matches ) use ( $style ) {
+			if ( ! empty( $matches[1] ) ) {
+				return $matches[1];
+			}
+
+			$num = $matches[2];
+			if ( 'ornate' === $style ) {
+				return '<span class="ngarab-ayah-mark">﴿' . $num . '﴾</span>';
+			}
+
+			return '<span class="ngarab-ayah-mark">۝' . $num . '</span>';
+		},
+		$text
+	);
+
+	return null !== $formatted ? $formatted : $text;
+}
+
+/**
  * Convert standard numbers (0-9) to Arabic numerals (٠-٩) while preserving HTML tags and entities.
  *
  * @param string $text Input HTML/text string.

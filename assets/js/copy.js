@@ -4,6 +4,34 @@ document.addEventListener( 'DOMContentLoaded', function() {
 	const playText = vars.play_text || 'Listen';
 	const pauseText = vars.pause_text || 'Pause';
 	const siteName = vars.site_name || document.title || '';
+	const cardThemeKey = vars.card_theme || 'parchment';
+
+	const CARD_THEMES = {
+		parchment: {
+			bgStart: '#fdfbf7',
+			bgEnd: '#f4efe4',
+			border: '#c5a059',
+			arabic: '#1d2327',
+			translation: '#4a5568',
+			footer: '#9a7b3e'
+		},
+		emerald: {
+			bgStart: '#0f3d2e',
+			bgEnd: '#09291f',
+			border: '#d4af37',
+			arabic: '#fdf8ec',
+			translation: '#d6e4dc',
+			footer: '#d4af37'
+		},
+		midnight: {
+			bgStart: '#141926',
+			bgEnd: '#0b0e17',
+			border: '#d4af37',
+			arabic: '#f7f3e8',
+			translation: '#c4cbd9',
+			footer: '#d4af37'
+		}
+	};
 
 	// 1. Copy to Clipboard via WordPress core ClipboardJS.
 	const ClipboardHandler = window.ClipboardJS || window.Clipboard;
@@ -99,22 +127,23 @@ document.addEventListener( 'DOMContentLoaded', function() {
 		canvas.width = width;
 		canvas.height = height;
 
-		// Background gradient (warm parchment style).
+		// Background gradient based on selected theme.
+		const palette = CARD_THEMES[ cardThemeKey ] || CARD_THEMES.parchment;
 		const grad = ctx.createLinearGradient( 0, 0, width, height );
-		grad.addColorStop( 0, '#fdfbf7' );
-		grad.addColorStop( 1, '#f4efe4' );
+		grad.addColorStop( 0, palette.bgStart );
+		grad.addColorStop( 1, palette.bgEnd );
 		ctx.fillStyle = grad;
 		ctx.fillRect( 0, 0, width, height );
 
 		// Decorative double border.
-		ctx.strokeStyle = '#c5a059';
+		ctx.strokeStyle = palette.border;
 		ctx.lineWidth = 4;
 		ctx.strokeRect( 28, 28, width - 56, height - 56 );
 		ctx.lineWidth = 1.5;
 		ctx.strokeRect( 40, 40, width - 80, height - 80 );
 
 		// Draw Arabic lines (RTL centered).
-		ctx.fillStyle = '#1d2327';
+		ctx.fillStyle = palette.arabic;
 		ctx.textAlign = 'center';
 		ctx.direction = 'rtl';
 		ctx.font = '56px ' + fontFamily;
@@ -129,7 +158,7 @@ document.addEventListener( 'DOMContentLoaded', function() {
 		if ( transLines.length ) {
 			y += 24;
 			ctx.direction = 'ltr';
-			ctx.fillStyle = '#4a5568';
+			ctx.fillStyle = palette.translation;
 			ctx.font = '28px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
 			transLines.forEach( function( line ) {
 				ctx.fillText( line, width / 2, y );
@@ -140,7 +169,7 @@ document.addEventListener( 'DOMContentLoaded', function() {
 		// Footer branding.
 		if ( siteName ) {
 			ctx.direction = 'ltr';
-			ctx.fillStyle = '#9a7b3e';
+			ctx.fillStyle = palette.footer;
 			ctx.font = '600 22px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
 			ctx.fillText( siteName, width / 2, height - 62 );
 		}

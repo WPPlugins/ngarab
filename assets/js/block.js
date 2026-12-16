@@ -1,7 +1,7 @@
 ( function() {
 	const { registerBlockType } = wp.blocks;
 	const { RichText, InspectorControls, PanelColorSettings, useBlockProps } = wp.blockEditor;
-	const { PanelBody, SelectControl, ToggleControl, RangeControl, TextControl, Button, Notice, BaseControl } = wp.components;
+	const { PanelBody, SelectControl, ComboboxControl, ToggleControl, RangeControl, TextControl, Button, Notice, BaseControl } = wp.components;
 	const { Fragment, createElement, useState } = wp.element;
 	const { __ } = wp.i18n;
 	const apiFetch = wp.apiFetch;
@@ -12,7 +12,7 @@
 		defaultFontSize: 24,
 		defaultMobileFontSize: 20,
 		defaultLineHeight: 45,
-		defaultConvertNum: false,
+		defaultConvertNum: true,
 		defaultReaderControls: false
 	};
 
@@ -33,6 +33,17 @@
 		{ label: __( 'Callout Accent', 'ngarab' ), value: 'callout' },
 		{ label: __( 'Clean Card (Dark-Mode Aware)', 'ngarab' ), value: 'card' }
 	];
+
+	const ayahStyleOptions = [
+		{ label: __( 'Default (from Settings)', 'ngarab' ), value: '' },
+		{ label: __( 'Standard Parentheses — (١)', 'ngarab' ), value: 'standard' },
+		{ label: __( 'Mushaf Ornate Brackets — ﴿١﴾', 'ngarab' ), value: 'ornate' },
+		{ label: __( 'End-of-Ayah Symbol — ۝١', 'ngarab' ), value: 'end_of_ayah' }
+	];
+
+	const surahOptions = Array.isArray( defaults.surahOptions ) && defaults.surahOptions.length
+		? defaults.surahOptions
+		: [ { value: '1', label: '1. Al-Fatihah (الفاتحة)' } ];
 
 	const fontStacks = {
 		lpmq: "'LPMQ', serif",
@@ -66,6 +77,7 @@
 			arabText: { type: 'string', default: '' },
 			font: { type: 'string', default: '' },
 			stylePreset: { type: 'string', default: '' },
+			ayahStyle: { type: 'string', default: '' },
 			color: { type: 'string', default: '' },
 			fontSize: { type: 'number', default: 0 },
 			mobileFontSize: { type: 'number', default: 0 },
@@ -85,6 +97,7 @@
 					arabText,
 					font,
 					stylePreset,
+					ayahStyle,
 					color,
 					fontSize,
 					mobileFontSize,
@@ -176,13 +189,15 @@
 						fetchError
 							? createElement( Notice, { status: 'error', isDismissible: false }, fetchError )
 							: null,
-						createElement( TextControl, {
-							label: __( 'Surah Number (1-114)', 'ngarab' ),
-							type: 'number',
-							min: 1,
-							max: 114,
+						createElement( ComboboxControl || SelectControl, {
+							label: __( 'Select Surah', 'ngarab' ),
 							value: surahInput,
-							onChange: setSurahInput
+							options: surahOptions,
+							onChange: function( val ) {
+								if ( val ) {
+									setSurahInput( val );
+								}
+							}
 						} ),
 						createElement( TextControl, {
 							label: __( 'Start Ayah', 'ngarab' ),
@@ -237,6 +252,14 @@
 							options: styleOptions,
 							onChange: function( val ) {
 								setAttributes( { stylePreset: val } );
+							}
+						} ),
+						createElement( SelectControl, {
+							label: __( 'Ayah Number Ornament', 'ngarab' ),
+							value: ayahStyle,
+							options: ayahStyleOptions,
+							onChange: function( val ) {
+								setAttributes( { ayahStyle: val } );
 							}
 						} ),
 						createElement( SelectControl, {
