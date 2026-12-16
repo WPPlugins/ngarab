@@ -35,6 +35,32 @@ function ngarab_get_font_stacks() {
 }
 
 /**
+ * Get available visual style presets.
+ *
+ * @return array<string, string>
+ */
+function ngarab_get_style_presets() {
+	return array(
+		'default' => __( 'Minimalist (Default)', 'ngarab' ),
+		'mushaf'  => __( 'Mushaf Frame', 'ngarab' ),
+		'callout' => __( 'Callout Accent', 'ngarab' ),
+		'card'    => __( 'Clean Card (Dark-Mode Aware)', 'ngarab' ),
+	);
+}
+
+/**
+ * Sanitize visual style preset against the allowlist.
+ *
+ * @param mixed $value Raw style value.
+ * @return string
+ */
+function ngarab_sanitize_style_preset( $value ) {
+	$allowed = array_keys( ngarab_get_style_presets() );
+	$value   = is_string( $value ) ? strtolower( trim( $value ) ) : '';
+	return in_array( $value, $allowed, true ) ? $value : 'default';
+}
+
+/**
  * Get Google Font query parameter mapping per font key.
  *
  * Local fonts (such as LPMQ) are omitted because they do not require external requests.
@@ -54,7 +80,7 @@ function ngarab_get_google_font_families() {
 /**
  * Build a Google Fonts stylesheet URL for one or more font keys.
  *
- * @param string|array $font_keys Font key or array of font keys. Pass 'all' for all Google Fonts.
+ * @param string|array $font_keys       Font key or array of font keys. Pass 'all' for all Google Fonts.
  * @param bool         $include_ui_font Whether to include the admin UI font (Outfit).
  * @return string Empty string if no Google Font is required.
  */
@@ -134,15 +160,26 @@ function ngarab_sanitize_font_family( $value ) {
 /**
  * Sanitize font size (pt) within a safe range.
  *
- * @param mixed $value Raw font size.
+ * @param mixed $value   Raw font size.
+ * @param int   $default Fallback font size.
  * @return int
  */
-function ngarab_sanitize_font_size( $value ) {
+function ngarab_sanitize_font_size( $value, $default = 24 ) {
 	$size = absint( $value );
 	if ( $size < 8 || $size > 120 ) {
-		return 24;
+		return $default;
 	}
 	return $size;
+}
+
+/**
+ * Sanitize mobile font size (pt) within a safe range.
+ *
+ * @param mixed $value Raw mobile font size.
+ * @return int
+ */
+function ngarab_sanitize_mobile_font_size( $value ) {
+	return ngarab_sanitize_font_size( $value, 20 );
 }
 
 /**
@@ -169,6 +206,19 @@ function ngarab_sanitize_align( $value ) {
 	$allowed = array( 'left', 'center', 'right' );
 	$value   = is_string( $value ) ? strtolower( trim( $value ) ) : '';
 	return in_array( $value, $allowed, true ) ? $value : 'right';
+}
+
+/**
+ * Parse a truthy shortcode/attribute flag.
+ *
+ * @param mixed $value Raw attribute value.
+ * @return bool
+ */
+function ngarab_is_truthy( $value ) {
+	if ( is_bool( $value ) ) {
+		return $value;
+	}
+	return in_array( strtolower( trim( (string) $value ) ), array( '1', 'true', 'yes', 'on' ), true );
 }
 
 /**

@@ -3,7 +3,7 @@
  * Plugin Name: (ng)Arab
  * Plugin URI: https://github.com/khoirulaksara/ngarab
  * Description: Display Quranic verses, Hadiths, and Arabic text in WordPress with beautiful typography and professional Arabic fonts.
- * Version: 3.2.0
+ * Version: 3.3.0
  * Requires at least: 5.8
  * Requires PHP: 7.4
  * Author: Khoirul Aksara
@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 if ( ! defined( 'NGARAB_VERSION' ) ) {
-	define( 'NGARAB_VERSION', '3.2.0' );
+	define( 'NGARAB_VERSION', '3.3.0' );
 }
 
 if ( ! defined( 'NGARAB_PLUGIN_FILE' ) ) {
@@ -40,6 +40,9 @@ if ( ! defined( 'NGARAB_PLUGIN_URL' ) ) {
 require_once NGARAB_PLUGIN_DIR . 'includes/helpers.php';
 require_once NGARAB_PLUGIN_DIR . 'includes/shortcode.php';
 require_once NGARAB_PLUGIN_DIR . 'includes/block.php';
+require_once NGARAB_PLUGIN_DIR . 'includes/quran-api.php';
+require_once NGARAB_PLUGIN_DIR . 'includes/auto-detect.php';
+require_once NGARAB_PLUGIN_DIR . 'includes/elementor.php';
 
 if ( is_admin() ) {
 	require_once NGARAB_PLUGIN_DIR . 'includes/admin.php';
@@ -52,12 +55,17 @@ if ( is_admin() ) {
 	add_filter( 'plugin_action_links_' . plugin_basename( __FILE__ ), 'ngarab_add_settings_link' );
 }
 
-// Shortcode Hooks.
+// Shortcode & Frontend Hooks.
 add_shortcode( 'ngarab', 'ngarab_shortcode_handler' );
 add_action( 'wp_enqueue_scripts', 'ngarab_frontend_assets' );
+add_filter( 'the_content', 'ngarab_auto_detect_arabic_content', 20 );
 
-// Block Hooks.
+// Block & REST API Hooks.
 add_action( 'init', 'ngarab_register_block' );
+add_action( 'rest_api_init', 'ngarab_register_quran_rest_route' );
+
+// Elementor Integration (only fires when Elementor is active).
+add_action( 'elementor/widgets/register', 'ngarab_register_elementor_widget' );
 
 /**
  * Add Settings link to plugin action links.

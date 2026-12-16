@@ -99,10 +99,34 @@
 							}
 						},
 						{
+							type: 'listbox',
+							name: 'style_preset',
+							label: __( 'Card Style', 'ngarab' ),
+							values: [
+								{ text: __( 'Default (from Settings)', 'ngarab' ), value: '' },
+								{ text: __( 'Minimalist', 'ngarab' ), value: 'default' },
+								{ text: __( 'Mushaf Frame', 'ngarab' ), value: 'mushaf' },
+								{ text: __( 'Callout Accent', 'ngarab' ), value: 'callout' },
+								{ text: __( 'Clean Card', 'ngarab' ), value: 'card' }
+							]
+						},
+						{
 							type: 'checkbox',
 							name: 'show_copy',
 							label: __( 'Show Copy Button', 'ngarab' ),
 							text: __( 'Activate', 'ngarab' )
+						},
+						{
+							type: 'checkbox',
+							name: 'show_share',
+							label: __( 'Share & Quote Card', 'ngarab' ),
+							text: __( 'WhatsApp + Save Image', 'ngarab' )
+						},
+						{
+							type: 'checkbox',
+							name: 'reader_controls',
+							label: __( 'Reader Controls', 'ngarab' ),
+							text: __( 'A-/A+ Zoom & Harakat Toggle', 'ngarab' )
 						},
 						{
 							type: 'checkbox',
@@ -132,10 +156,14 @@
 						var trans = e.data.trans_text;
 						var trj = e.data.trj_text;
 						var align = e.data.text_align;
+						var stylePreset = e.data.style_preset;
 
 						var attrs = '';
 						if ( font ) {
 							attrs += ' font="' + escapeAttr( font ) + '"';
+						}
+						if ( stylePreset ) {
+							attrs += ' style="' + escapeAttr( stylePreset ) + '"';
 						}
 						if ( color ) {
 							attrs += ' color="' + escapeAttr( color ) + '"';
@@ -151,6 +179,12 @@
 						}
 						if ( e.data.show_copy ) {
 							attrs += ' show_copy="1"';
+						}
+						if ( e.data.show_share ) {
+							attrs += ' show_share="1"';
+						}
+						if ( e.data.reader_controls ) {
+							attrs += ' reader_controls="1"';
 						}
 
 						attrs += e.data.convert_num ? ' convert_num="1"' : ' convert_num="0"';

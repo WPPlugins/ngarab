@@ -1,25 +1,37 @@
 ( function() {
 	const { registerBlockType } = wp.blocks;
 	const { RichText, InspectorControls, PanelColorSettings, useBlockProps } = wp.blockEditor;
-	const { PanelBody, SelectControl, ToggleControl, BaseControl } = wp.components;
-	const { Fragment, createElement } = wp.element;
+	const { PanelBody, SelectControl, ToggleControl, RangeControl, TextControl, Button, Notice, BaseControl } = wp.components;
+	const { Fragment, createElement, useState } = wp.element;
 	const { __ } = wp.i18n;
+	const apiFetch = wp.apiFetch;
 
 	const defaults = window.ngarabBlockDefaults || {
 		defaultFont: 'scheherazade',
+		defaultStyle: 'default',
 		defaultFontSize: 24,
+		defaultMobileFontSize: 20,
 		defaultLineHeight: 45,
-		defaultConvertNum: false
+		defaultConvertNum: false,
+		defaultReaderControls: false
 	};
 
 	const fontOptions = [
-		{ label: __( 'Default', 'ngarab' ), value: '' },
+		{ label: __( 'Default (from Settings)', 'ngarab' ), value: '' },
 		{ label: __( 'LPMQ Isep Misbah', 'ngarab' ), value: 'lpmq' },
 		{ label: __( 'Amiri', 'ngarab' ), value: 'amiri' },
 		{ label: __( 'Amiri Quran', 'ngarab' ), value: 'amiri-quran' },
 		{ label: __( 'Lateef', 'ngarab' ), value: 'lateef' },
 		{ label: __( 'Noto Nastaliq Urdu', 'ngarab' ), value: 'noto-nastaliq' },
 		{ label: __( 'Scheherazade New', 'ngarab' ), value: 'scheherazade' }
+	];
+
+	const styleOptions = [
+		{ label: __( 'Default (from Settings)', 'ngarab' ), value: '' },
+		{ label: __( 'Minimalist', 'ngarab' ), value: 'default' },
+		{ label: __( 'Mushaf Frame', 'ngarab' ), value: 'mushaf' },
+		{ label: __( 'Callout Accent', 'ngarab' ), value: 'callout' },
+		{ label: __( 'Clean Card (Dark-Mode Aware)', 'ngarab' ), value: 'card' }
 	];
 
 	const fontStacks = {
@@ -53,29 +65,102 @@
 		attributes: {
 			arabText: { type: 'string', default: '' },
 			font: { type: 'string', default: '' },
+			stylePreset: { type: 'string', default: '' },
 			color: { type: 'string', default: '' },
+			fontSize: { type: 'number', default: 0 },
+			mobileFontSize: { type: 'number', default: 0 },
+			lineHeight: { type: 'number', default: 0 },
 			trans: { type: 'string', default: '' },
 			trj: { type: 'string', default: '' },
+			audioUrl: { type: 'string', default: '' },
 			showCopy: { type: 'boolean', default: false },
+			showShare: { type: 'boolean', default: false },
+			readerControls: { type: 'boolean', default: Boolean( defaults.defaultReaderControls ) },
 			convertNum: { type: 'boolean', default: Boolean( defaults.defaultConvertNum ) },
 			align: { type: 'string', default: 'right' }
 		},
 		edit: function( props ) {
 			const {
-				attributes: { arabText, font, color, trans, trj, showCopy, convertNum, align },
+				attributes: {
+					arabText,
+					font,
+					stylePreset,
+					color,
+					fontSize,
+					mobileFontSize,
+					lineHeight,
+					trans,
+					trj,
+					audioUrl,
+					showCopy,
+					showShare,
+					readerControls,
+					convertNum,
+					align
+				},
 				setAttributes
 			} = props;
 
+			const [ surahInput, setSurahInput ] = useState( '1' );
+			const [ ayahInput, setAyahInput ] = useState( '1' );
+			const [ endAyahInput, setEndAyahInput ] = useState( '' );
+			const [ quranLang, setQuranLang ] = useState( 'id' );
+			const [ isFetching, setIsFetching ] = useState( false );
+			const [ fetchError, setFetchError ] = useState( '' );
+
+			const handleFetchQuran = function() {
+				if ( ! apiFetch ) {
+					setFetchError( __( 'WordPress API Fetch is unavailable.', 'ngarab' ) );
+					return;
+				}
+				const surah = parseInt( surahInput, 10 );
+				const ayah = parseInt( ayahInput, 10 );
+				const endAyah = endAyahInput ? parseInt( endAyahInput, 10 ) : 0;
+
+				if ( ! surah || surah < 1 || surah > 114 || ! ayah || ayah < 1 ) {
+					setFetchError( __( 'Please enter a valid Surah (1-114) and Ayah number.', 'ngarab' ) );
+					return;
+				}
+
+				setIsFetching( true );
+				setFetchError( '' );
+
+				let path = '/ngarab/v1/quran?surah=' + surah + '&ayah=' + ayah + '&lang=' + encodeURIComponent( quranLang );
+				if ( endAyah && endAyah > ayah ) {
+					path += '&end_ayah=' + endAyah;
+				}
+
+				apiFetch( { path: path } )
+					.then( function( data ) {
+						setAttributes( {
+							arabText: data.arabText || '',
+							trans: data.trans || '',
+							trj: data.trj || '',
+							audioUrl: data.audioUrl || ''
+						} );
+					} )
+					.catch( function( err ) {
+						setFetchError( ( err && err.message ) ? err.message : __( 'Failed to fetch verse.', 'ngarab' ) );
+					} )
+					.finally( function() {
+						setIsFetching( false );
+					} );
+			};
+
 			const resolvedFontKey = font || defaults.defaultFont || 'scheherazade';
 			const resolvedFontFamily = fontStacks[ resolvedFontKey ] || fontStacks.scheherazade;
+			const resolvedStyle = stylePreset || defaults.defaultStyle || 'default';
+			const resolvedSize = fontSize || defaults.defaultFontSize || 24;
+			const resolvedHeight = lineHeight || defaults.defaultLineHeight || 45;
 
 			const blockProps = getBlockProps( {
-				className: 'ngarab-block-editor-wrap',
+				className: 'ngarab-block-editor-wrap arab-container ngarab-style-' + resolvedStyle,
 				style: {
-					padding: '10px',
-					border: '1px dashed #ddd',
-					minHeight: '50px',
-					backgroundColor: '#f9f9f9'
+					'--ng-arab-font-family': resolvedFontFamily,
+					'--ng-arab-font-size': resolvedSize + 'pt',
+					'--ng-arab-line-height': resolvedHeight + 'px',
+					'--ng-arab-color': color || 'inherit',
+					textAlign: align
 				}
 			} );
 
@@ -87,13 +172,71 @@
 					null,
 					createElement(
 						PanelBody,
-						{ title: __( 'Typography', 'ngarab' ) },
+						{ title: __( 'Quick Quran Fetcher', 'ngarab' ), initialOpen: false },
+						fetchError
+							? createElement( Notice, { status: 'error', isDismissible: false }, fetchError )
+							: null,
+						createElement( TextControl, {
+							label: __( 'Surah Number (1-114)', 'ngarab' ),
+							type: 'number',
+							min: 1,
+							max: 114,
+							value: surahInput,
+							onChange: setSurahInput
+						} ),
+						createElement( TextControl, {
+							label: __( 'Start Ayah', 'ngarab' ),
+							type: 'number',
+							min: 1,
+							max: 286,
+							value: ayahInput,
+							onChange: setAyahInput
+						} ),
+						createElement( TextControl, {
+							label: __( 'End Ayah (Optional, max 10 verses)', 'ngarab' ),
+							type: 'number',
+							min: 1,
+							max: 286,
+							value: endAyahInput,
+							onChange: setEndAyahInput
+						} ),
+						createElement( SelectControl, {
+							label: __( 'Translation Language', 'ngarab' ),
+							value: quranLang,
+							options: [
+								{ label: __( 'Indonesian (Kemenag)', 'ngarab' ), value: 'id' },
+								{ label: __( 'English (Sahih International)', 'ngarab' ), value: 'en' }
+							],
+							onChange: setQuranLang
+						} ),
+						createElement(
+							Button,
+							{
+								variant: 'primary',
+								isBusy: isFetching,
+								disabled: isFetching,
+								onClick: handleFetchQuran
+							},
+							isFetching ? __( 'Fetching...', 'ngarab' ) : __( 'Fetch Verse', 'ngarab' )
+						)
+					),
+					createElement(
+						PanelBody,
+						{ title: __( 'Typography & Style', 'ngarab' ) },
 						createElement( SelectControl, {
 							label: __( 'Arabic Font', 'ngarab' ),
 							value: font,
 							options: fontOptions,
 							onChange: function( val ) {
 								setAttributes( { font: val } );
+							}
+						} ),
+						createElement( SelectControl, {
+							label: __( 'Card Style', 'ngarab' ),
+							value: stylePreset,
+							options: styleOptions,
+							onChange: function( val ) {
+								setAttributes( { stylePreset: val } );
 							}
 						} ),
 						createElement( SelectControl, {
@@ -107,6 +250,33 @@
 							onChange: function( val ) {
 								setAttributes( { align: val } );
 							}
+						} ),
+						createElement( RangeControl, {
+							label: __( 'Desktop Font Size (pt, 0 = Default)', 'ngarab' ),
+							value: fontSize,
+							onChange: function( val ) {
+								setAttributes( { fontSize: val || 0 } );
+							},
+							min: 0,
+							max: 72
+						} ),
+						createElement( RangeControl, {
+							label: __( 'Mobile Font Size (pt, 0 = Default)', 'ngarab' ),
+							value: mobileFontSize,
+							onChange: function( val ) {
+								setAttributes( { mobileFontSize: val || 0 } );
+							},
+							min: 0,
+							max: 60
+						} ),
+						createElement( RangeControl, {
+							label: __( 'Line Height (px, 0 = Default)', 'ngarab' ),
+							value: lineHeight,
+							onChange: function( val ) {
+								setAttributes( { lineHeight: val || 0 } );
+							},
+							min: 0,
+							max: 140
 						} )
 					),
 					createElement( PanelColorSettings, {
@@ -123,7 +293,7 @@
 					} ),
 					createElement(
 						PanelBody,
-						{ title: __( 'Meta Settings', 'ngarab' ) },
+						{ title: __( 'Meta & Interactive Controls', 'ngarab' ) },
 						createElement(
 							BaseControl,
 							{ label: __( 'Transliteration', 'ngarab' ) },
@@ -163,11 +333,35 @@
 								}
 							} )
 						),
+						createElement( TextControl, {
+							label: __( 'Audio Murottal URL (Optional)', 'ngarab' ),
+							value: audioUrl,
+							placeholder: 'https://...',
+							onChange: function( val ) {
+								setAttributes( { audioUrl: val } );
+							}
+						} ),
 						createElement( ToggleControl, {
 							label: __( 'Show Copy Button', 'ngarab' ),
 							checked: showCopy,
 							onChange: function( val ) {
 								setAttributes( { showCopy: val } );
+							}
+						} ),
+						createElement( ToggleControl, {
+							label: __( 'Show Share & Quote Card', 'ngarab' ),
+							help: __( 'Adds WhatsApp Share and PNG Quote Card download buttons.', 'ngarab' ),
+							checked: showShare,
+							onChange: function( val ) {
+								setAttributes( { showShare: val } );
+							}
+						} ),
+						createElement( ToggleControl, {
+							label: __( 'Show Reader Controls', 'ngarab' ),
+							help: __( 'Lets visitors adjust font size (A-/A+) and toggle harakat/translation.', 'ngarab' ),
+							checked: readerControls,
+							onChange: function( val ) {
+								setAttributes( { readerControls: val } );
 							}
 						} ),
 						createElement( ToggleControl, {
@@ -187,13 +381,11 @@
 						tagName: 'div',
 						className: 'arab',
 						style: {
-							'--ng-arab-font-family': resolvedFontFamily,
-							'--ng-arab-color': color || 'inherit',
 							fontFamily: resolvedFontFamily,
 							color: color || 'inherit',
 							textAlign: align,
-							fontSize: ( defaults.defaultFontSize || 24 ) + 'pt',
-							lineHeight: ( defaults.defaultLineHeight || 45 ) + 'px',
+							fontSize: resolvedSize + 'pt',
+							lineHeight: resolvedHeight + 'px',
 							direction: 'rtl',
 							margin: '0'
 						},
@@ -210,7 +402,7 @@
 							className: 'arab-meta',
 							style: {
 								marginTop: '10px',
-								borderTop: '1px solid #eee',
+								borderTop: '1px solid rgba(128,128,128,0.2)',
 								paddingTop: '10px',
 								textAlign: align === 'center' ? 'center' : ( align === 'right' ? 'right' : 'left' ),
 								direction: 'ltr'
@@ -219,7 +411,7 @@
 						createElement( RichText, {
 							tagName: 'div',
 							className: 'arab-trans',
-							style: { fontStyle: 'italic', color: '#666', fontSize: '14px', marginBottom: '5px' },
+							style: { fontStyle: 'italic', fontSize: '14px', marginBottom: '5px' },
 							value: trans,
 							onChange: function( val ) {
 								setAttributes( { trans: val } );
@@ -229,7 +421,7 @@
 						createElement( RichText, {
 							tagName: 'div',
 							className: 'arab-trj',
-							style: { fontWeight: 'bold', color: '#333', fontSize: '15px' },
+							style: { fontWeight: '500', fontSize: '15px' },
 							value: trj,
 							onChange: function( val ) {
 								setAttributes( { trj: val } );

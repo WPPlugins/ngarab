@@ -134,6 +134,24 @@
     box-shadow: 0 5px 20px rgba(0,0,0,0.05);
 }
 
+.ngarab-preview-box.ngarab-preview-mushaf {
+    background: linear-gradient(135deg, #fdfaf2, #f5eede);
+    border: 2px solid #c5a059;
+    box-shadow: inset 0 0 0 4px rgba(197, 160, 89, 0.22);
+}
+
+.ngarab-preview-box.ngarab-preview-callout {
+    background: rgba(197, 160, 89, 0.08);
+    border: 1px solid rgba(197, 160, 89, 0.25);
+    border-left: 4px solid #c5a059;
+}
+
+.ngarab-preview-box.ngarab-preview-card {
+    background: #fff;
+    border: 1px solid #dcdcde;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+}
+
 #ngarab-settings-preview {
     font-size: 40pt;
     line-height: 1.4;

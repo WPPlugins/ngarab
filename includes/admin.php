@@ -27,6 +27,16 @@ function ngarab_register_settings() {
 
 	register_setting(
 		'ngarab_settings_group',
+		'ngarab_mobile_font_size',
+		array(
+			'type'              => 'integer',
+			'default'           => 20,
+			'sanitize_callback' => 'ngarab_sanitize_mobile_font_size',
+		)
+	);
+
+	register_setting(
+		'ngarab_settings_group',
 		'ngarab_line_height',
 		array(
 			'type'              => 'integer',
@@ -47,7 +57,37 @@ function ngarab_register_settings() {
 
 	register_setting(
 		'ngarab_settings_group',
+		'ngarab_default_style',
+		array(
+			'type'              => 'string',
+			'default'           => 'default',
+			'sanitize_callback' => 'ngarab_sanitize_style_preset',
+		)
+	);
+
+	register_setting(
+		'ngarab_settings_group',
 		'ngarab_convert_numbers',
+		array(
+			'type'              => 'boolean',
+			'default'           => false,
+			'sanitize_callback' => 'rest_sanitize_boolean',
+		)
+	);
+
+	register_setting(
+		'ngarab_settings_group',
+		'ngarab_reader_controls',
+		array(
+			'type'              => 'boolean',
+			'default'           => false,
+			'sanitize_callback' => 'rest_sanitize_boolean',
+		)
+	);
+
+	register_setting(
+		'ngarab_settings_group',
+		'ngarab_auto_detect',
 		array(
 			'type'              => 'boolean',
 			'default'           => false,
@@ -66,12 +106,17 @@ function ngarab_settings_page() {
 		return;
 	}
 
-	$avatar       = 'https://github.com/khoirulaksara.png';
-	$author_name  = 'Khoirul Aksara';
-	$current_font = ngarab_sanitize_font_family( get_option( 'ngarab_font_family', ngarab_get_default_font() ) );
-	$font_size    = ngarab_sanitize_font_size( get_option( 'ngarab_font_size', 24 ) );
-	$line_height  = ngarab_sanitize_line_height( get_option( 'ngarab_line_height', 45 ) );
-	$convert_nums = (bool) get_option( 'ngarab_convert_numbers', false );
+	$avatar          = 'https://github.com/khoirulaksara.png';
+	$author_name     = 'Khoirul Aksara';
+	$current_font    = ngarab_sanitize_font_family( get_option( 'ngarab_font_family', ngarab_get_default_font() ) );
+	$current_style   = ngarab_sanitize_style_preset( get_option( 'ngarab_default_style', 'default' ) );
+	$font_size       = ngarab_sanitize_font_size( get_option( 'ngarab_font_size', 24 ) );
+	$mobile_size     = ngarab_sanitize_mobile_font_size( get_option( 'ngarab_mobile_font_size', 20 ) );
+	$line_height     = ngarab_sanitize_line_height( get_option( 'ngarab_line_height', 45 ) );
+	$convert_nums    = (bool) get_option( 'ngarab_convert_numbers', false );
+	$reader_controls = (bool) get_option( 'ngarab_reader_controls', false );
+	$auto_detect     = (bool) get_option( 'ngarab_auto_detect', false );
+	$style_presets   = ngarab_get_style_presets();
 	?>
 	<div class="wrap ngarab-settings-wrap">
 		<header class="ngarab-header">
@@ -98,11 +143,15 @@ function ngarab_settings_page() {
 			<div class="ngarab-layout-grid">
 				<div class="ngarab-main-content">
 					<section class="ngarab-card">
-						<h2><?php esc_html_e( 'General Settings', 'ngarab' ); ?></h2>
+						<h2><?php esc_html_e( 'Typography & Style', 'ngarab' ); ?></h2>
 						<table class="form-table ngarab-settings-table">
 							<tr valign="top">
-								<th scope="row"><label for="ngarab_font_size"><?php esc_html_e( 'Font Size (pt)', 'ngarab' ); ?></label></th>
+								<th scope="row"><label for="ngarab_font_size"><?php esc_html_e( 'Desktop Font Size (pt)', 'ngarab' ); ?></label></th>
 								<td><input type="number" id="ngarab_font_size" name="ngarab_font_size" min="8" max="120" value="<?php echo esc_attr( $font_size ); ?>" /></td>
+							</tr>
+							<tr valign="top">
+								<th scope="row"><label for="ngarab_mobile_font_size"><?php esc_html_e( 'Mobile Font Size (pt)', 'ngarab' ); ?></label></th>
+								<td><input type="number" id="ngarab_mobile_font_size" name="ngarab_mobile_font_size" min="8" max="120" value="<?php echo esc_attr( $mobile_size ); ?>" /></td>
 							</tr>
 							<tr valign="top">
 								<th scope="row"><label for="ngarab_line_height"><?php esc_html_e( 'Line Height (px)', 'ngarab' ); ?></label></th>
@@ -122,6 +171,22 @@ function ngarab_settings_page() {
 								</td>
 							</tr>
 							<tr valign="top">
+								<th scope="row"><label for="ngarab_default_style_select"><?php esc_html_e( 'Default Card Style', 'ngarab' ); ?></label></th>
+								<td>
+									<select name="ngarab_default_style" id="ngarab_default_style_select">
+										<?php foreach ( $style_presets as $preset_key => $preset_label ) : ?>
+											<option value="<?php echo esc_attr( $preset_key ); ?>" <?php selected( $current_style, $preset_key ); ?>>
+												<?php echo esc_html( $preset_label ); ?>
+											</option>
+										<?php endforeach; ?>
+									</select>
+								</td>
+							</tr>
+						</table>
+
+						<h2><?php esc_html_e( 'Interactive & Smart Features', 'ngarab' ); ?></h2>
+						<table class="form-table ngarab-settings-table">
+							<tr valign="top">
 								<th scope="row"><?php esc_html_e( 'Convert Numbers', 'ngarab' ); ?></th>
 								<td>
 									<label class="ngarab-switch">
@@ -130,11 +195,29 @@ function ngarab_settings_page() {
 									</label>
 								</td>
 							</tr>
+							<tr valign="top">
+								<th scope="row"><?php esc_html_e( 'Reader Controls', 'ngarab' ); ?></th>
+								<td>
+									<label class="ngarab-switch">
+										<input type="checkbox" name="ngarab_reader_controls" value="1" <?php checked( $reader_controls, true ); ?> />
+										<span class="ngarab-switch-label"><?php esc_html_e( 'Show interactive reader toolbar (A-/A+ zoom, toggle harakat, toggle translation)', 'ngarab' ); ?></span>
+									</label>
+								</td>
+							</tr>
+							<tr valign="top">
+								<th scope="row"><?php esc_html_e( 'Auto-Detect Arabic', 'ngarab' ); ?></th>
+								<td>
+									<label class="ngarab-switch">
+										<input type="checkbox" name="ngarab_auto_detect" value="1" <?php checked( $auto_detect, true ); ?> />
+										<span class="ngarab-switch-label"><?php esc_html_e( 'Automatically style Arabic text in posts without requiring shortcodes or blocks', 'ngarab' ); ?></span>
+									</label>
+								</td>
+							</tr>
 						</table>
 
 						<div class="ngarab-preview-container">
 							<span class="ngarab-preview-label"><?php esc_html_e( 'Live Preview', 'ngarab' ); ?></span>
-							<div class="ngarab-preview-box">
+							<div class="ngarab-preview-box" id="ngarab-preview-wrapper">
 								<div id="ngarab-settings-preview" lang="ar" dir="rtl">بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ</div>
 							</div>
 						</div>
@@ -150,8 +233,8 @@ function ngarab_settings_page() {
 						<div class="ngarab-sidebar-section">
 							<h3><?php esc_html_e( 'Documentation', 'ngarab' ); ?></h3>
 							<div class="ngarab-info-pill">
-								<p><?php esc_html_e( 'To display Arabic text anywhere, use the shortcode:', 'ngarab' ); ?></p>
-								<code>[ngarab font="amiri" color="#ff0000"]...[/ngarab]</code>
+								<p><?php esc_html_e( 'Use the Gutenberg block (with built-in Quran Fetcher), Elementor widget, or shortcode:', 'ngarab' ); ?></p>
+								<code>[ngarab font="amiri" style="mushaf" show_copy="1" show_share="1" reader_controls="1"]...[/ngarab]</code>
 							</div>
 						</div>
 

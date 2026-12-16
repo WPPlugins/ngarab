@@ -23,20 +23,26 @@ function ngarab_register_block() {
 	wp_register_script(
 		'ngarab-block-js',
 		NGARAB_PLUGIN_URL . 'assets/js/block.js',
-		array( 'wp-blocks', 'wp-i18n', 'wp-element', 'wp-block-editor', 'wp-components' ),
+		array( 'wp-blocks', 'wp-i18n', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-api-fetch' ),
 		NGARAB_VERSION,
 		true
 	);
+
+	$default_convert_num     = (bool) get_option( 'ngarab_convert_numbers', false );
+	$default_reader_controls = (bool) get_option( 'ngarab_reader_controls', false );
 
 	// Pass saved global defaults to the block editor.
 	wp_localize_script(
 		'ngarab-block-js',
 		'ngarabBlockDefaults',
 		array(
-			'defaultFont'       => ngarab_sanitize_font_family( get_option( 'ngarab_font_family', ngarab_get_default_font() ) ),
-			'defaultFontSize'   => ngarab_sanitize_font_size( get_option( 'ngarab_font_size', 24 ) ),
-			'defaultLineHeight' => ngarab_sanitize_line_height( get_option( 'ngarab_line_height', 45 ) ),
-			'defaultConvertNum' => (bool) get_option( 'ngarab_convert_numbers', false ),
+			'defaultFont'           => ngarab_sanitize_font_family( get_option( 'ngarab_font_family', ngarab_get_default_font() ) ),
+			'defaultStyle'          => ngarab_sanitize_style_preset( get_option( 'ngarab_default_style', 'default' ) ),
+			'defaultFontSize'       => ngarab_sanitize_font_size( get_option( 'ngarab_font_size', 24 ) ),
+			'defaultMobileFontSize' => ngarab_sanitize_mobile_font_size( get_option( 'ngarab_mobile_font_size', 20 ) ),
+			'defaultLineHeight'     => ngarab_sanitize_line_height( get_option( 'ngarab_line_height', 45 ) ),
+			'defaultConvertNum'     => $default_convert_num,
+			'defaultReaderControls' => $default_reader_controls,
 		)
 	);
 
@@ -64,38 +70,64 @@ function ngarab_register_block() {
 	// Add script translations.
 	wp_set_script_translations( 'ngarab-block-js', 'ngarab', NGARAB_PLUGIN_DIR . 'languages' );
 
-	$default_convert_num = (bool) get_option( 'ngarab_convert_numbers', false );
-
 	$attributes = array(
-		'arabText'   => array(
+		'arabText'       => array(
 			'type'    => 'string',
 			'default' => '',
 		),
-		'font'       => array(
+		'font'           => array(
 			'type'    => 'string',
 			'default' => '',
 		),
-		'color'      => array(
+		'stylePreset'    => array(
 			'type'    => 'string',
 			'default' => '',
 		),
-		'trans'      => array(
+		'color'          => array(
 			'type'    => 'string',
 			'default' => '',
 		),
-		'trj'        => array(
+		'fontSize'       => array(
+			'type'    => 'number',
+			'default' => 0,
+		),
+		'mobileFontSize' => array(
+			'type'    => 'number',
+			'default' => 0,
+		),
+		'lineHeight'     => array(
+			'type'    => 'number',
+			'default' => 0,
+		),
+		'trans'          => array(
 			'type'    => 'string',
 			'default' => '',
 		),
-		'showCopy'   => array(
+		'trj'            => array(
+			'type'    => 'string',
+			'default' => '',
+		),
+		'audioUrl'       => array(
+			'type'    => 'string',
+			'default' => '',
+		),
+		'showCopy'       => array(
 			'type'    => 'boolean',
 			'default' => false,
 		),
-		'convertNum' => array(
+		'showShare'      => array(
+			'type'    => 'boolean',
+			'default' => false,
+		),
+		'readerControls' => array(
+			'type'    => 'boolean',
+			'default' => $default_reader_controls,
+		),
+		'convertNum'     => array(
 			'type'    => 'boolean',
 			'default' => $default_convert_num,
 		),
-		'align'      => array(
+		'align'          => array(
 			'type'    => 'string',
 			'default' => 'right',
 		),
@@ -132,17 +164,25 @@ function ngarab_register_block() {
  * @return string Rendered HTML.
  */
 function ngarab_block_render_callback( $attributes, $content = '' ) {
-	$default_convert_num = (bool) get_option( 'ngarab_convert_numbers', false );
+	$default_convert_num     = (bool) get_option( 'ngarab_convert_numbers', false );
+	$default_reader_controls = (bool) get_option( 'ngarab_reader_controls', false );
 
 	// Map Gutenberg attributes to shortcode attributes safely.
 	$atts = array(
-		'font'        => isset( $attributes['font'] ) ? $attributes['font'] : '',
-		'color'       => isset( $attributes['color'] ) ? $attributes['color'] : '',
-		'trans'       => isset( $attributes['trans'] ) ? $attributes['trans'] : '',
-		'trj'         => isset( $attributes['trj'] ) ? $attributes['trj'] : '',
-		'show_copy'   => ! empty( $attributes['showCopy'] ) ? '1' : '0',
-		'convert_num' => ( isset( $attributes['convertNum'] ) ? (bool) $attributes['convertNum'] : $default_convert_num ) ? '1' : '0',
-		'align'       => isset( $attributes['align'] ) ? $attributes['align'] : 'right',
+		'font'            => isset( $attributes['font'] ) ? $attributes['font'] : '',
+		'style'           => isset( $attributes['stylePreset'] ) ? $attributes['stylePreset'] : '',
+		'color'           => isset( $attributes['color'] ) ? $attributes['color'] : '',
+		'size'            => ! empty( $attributes['fontSize'] ) ? (int) $attributes['fontSize'] : '',
+		'mobile_size'     => ! empty( $attributes['mobileFontSize'] ) ? (int) $attributes['mobileFontSize'] : '',
+		'height'          => ! empty( $attributes['lineHeight'] ) ? (int) $attributes['lineHeight'] : '',
+		'trans'           => isset( $attributes['trans'] ) ? $attributes['trans'] : '',
+		'trj'             => isset( $attributes['trj'] ) ? $attributes['trj'] : '',
+		'audio'           => isset( $attributes['audioUrl'] ) ? $attributes['audioUrl'] : '',
+		'show_copy'       => ! empty( $attributes['showCopy'] ) ? '1' : '0',
+		'show_share'      => ! empty( $attributes['showShare'] ) ? '1' : '0',
+		'reader_controls' => ( isset( $attributes['readerControls'] ) ? (bool) $attributes['readerControls'] : $default_reader_controls ) ? '1' : '0',
+		'convert_num'     => ( isset( $attributes['convertNum'] ) ? (bool) $attributes['convertNum'] : $default_convert_num ) ? '1' : '0',
+		'align'           => isset( $attributes['align'] ) ? $attributes['align'] : 'right',
 	);
 
 	$arab_text = isset( $attributes['arabText'] ) ? $attributes['arabText'] : '';
