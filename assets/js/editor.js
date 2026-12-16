@@ -23,7 +23,7 @@
 					title: __( 'Insert Arabic Text', 'ngarab' ),
 					bodyType: 'tabpanel',
 					width: Math.min( 520, Math.max( 340, window.innerWidth - 40 ) ),
-					height: 380,
+					height: 410,
 					body: [
 						{
 							title: __( 'Arabic Content', 'ngarab' ),
@@ -136,6 +136,12 @@
 								},
 								{
 									type: 'checkbox',
+									name: 'is_inline',
+									label: __( 'Inline Mode', 'ngarab' ),
+									text: __( 'Align inline within Latin text', 'ngarab' )
+								},
+								{
+									type: 'checkbox',
 									name: 'show_copy',
 									label: __( 'Copy Button', 'ngarab' ),
 									text: __( 'Activate', 'ngarab' )
@@ -238,6 +244,9 @@
 						}
 						if ( trj ) {
 							attrs += ' trj="' + escapeAttr( trj ) + '"';
+						}
+						if ( e.data.is_inline ) {
+							attrs += ' inline="1"';
 						}
 						if ( e.data.show_copy ) {
 							attrs += ' show_copy="1"';

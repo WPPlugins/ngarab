@@ -49,19 +49,23 @@
   opacity: 0.88;
 }
 
-/* Auto-Detect Inline Arabic Span */
+/* Inline Arabic Span (aligned with surrounding Latin text) */
+.arab-inline,
 .ngarab-auto-arab {
+  display: inline;
   font-family: var(--ng-arab-font-family);
-  font-size: var(--ng-arab-font-size);
-  line-height: var(--ng-arab-line-height);
+  color: var(--ng-arab-color, inherit);
+  font-size: var(--ng-arab-inline-size, 1.25em);
+  line-height: inherit;
   direction: rtl;
   unicode-bidi: isolate;
+  vertical-align: baseline;
+  padding-inline: 0.15em;
 }
 
 /* Responsive Mobile Font Sizing */
 @media (max-width: 640px) {
-  .arab,
-  .ngarab-auto-arab {
+  .arab {
     font-size: var(--ng-arab-mobile-font-size) !important;
     line-height: calc(var(--ng-arab-line-height) * 0.9) !important;
   }

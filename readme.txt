@@ -4,7 +4,7 @@ Donate link: https://paypal.me/gonzsky
 Tags: arabic, font, quran, typography, lpmq
 Requires at least: 5.8
 Tested up to: 7.0
-Stable tag: 3.4.1
+Stable tag: 3.4.2
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -57,6 +57,9 @@ This plugin optionally connects to the following third-party services only when 
 4. Block editor interface.
 
 == Upgrade Notice ==
+= 3.4.2 =
+Added Inline Arabic Mode ([ngarab inline="1"]) so Arabic phrases sit neatly aligned inside Latin sentences without line breaks, plus refined Auto-Detect inline typography.
+
 = 3.4.1 =
 UX & bugfix polish: inline SVG icons on action buttons, middle default-size reset button with safe min/max zoom bounds, native LPMQ ayah ornament fix, tabbed Classic Editor modal with compact visual color picker, clean Basmalah stripping on Ayah 1, and multi-verse Murottal audio playlist support.
 
@@ -79,6 +82,11 @@ Arabic Number Conversion & Enhanced RTL Editor. This update adds support for con
 Initial Official Release. This version includes full Gutenberg support, premium typography, and repository-compliant security updates.
 
 == Changelog ==
+= 3.4.2 =
+* **New — Inline Arabic Mode (`inline="1"`)**: Embed Arabic words or phrases seamlessly inside Latin paragraphs (`[ngarab inline="1"]صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ[/ngarab]`) using an isolated RTL `<span>` that scales and aligns naturally with surrounding text.
+* **Classic Editor**: Added an **Inline Mode** checkbox to the TinyMCE `(ng)Arab` dialog.
+* **Improved — Auto-Detect Inline Alignment**: Refined `.ngarab-auto-arab` to inherit line-height and scale naturally (`1.25em`) inline within Latin paragraphs.
+
 = 3.4.1 =
 * **UI Polish**: Added crisp inline SVG icons to Listen/Pause, Copy, WhatsApp, and Save Image action buttons (zero external icon library overhead).
 * **Reader Controls**: Added middle default-size reset button (`A-` | `A` | `A+`), safe min/max zoom limits with automatic disabled states, and proportional line-height scaling.

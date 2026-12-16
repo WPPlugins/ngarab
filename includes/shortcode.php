@@ -26,6 +26,8 @@ function ngarab_shortcode_handler( $atts, $content = null ) {
 	$default_conv    = (bool) get_option( 'ngarab_convert_numbers', true );
 	$default_readers = (bool) get_option( 'ngarab_reader_controls', false );
 
+	$raw_atts = is_array( $atts ) ? $atts : array();
+
 	$atts = shortcode_atts(
 		array(
 			'size'            => $default_size,
@@ -38,6 +40,7 @@ function ngarab_shortcode_handler( $atts, $content = null ) {
 			'trans'           => '', // Transliteration.
 			'trj'             => '', // Translation.
 			'audio'           => '', // Optional audio murottal URL.
+			'inline'          => '0', // Inline span mode for embedding inside Latin text.
 			'show_copy'       => '0', // Show Copy Button.
 			'copy'            => '',  // Legacy alias for show_copy ("yes" / "1").
 			'show_share'      => '0', // Show WhatsApp Share & Quote Card download.
@@ -70,10 +73,34 @@ function ngarab_shortcode_handler( $atts, $content = null ) {
 	$show_share      = ngarab_is_truthy( $atts['show_share'] );
 	$reader_controls = ngarab_is_truthy( $atts['reader_controls'] );
 	$convert_num     = ngarab_is_truthy( $atts['convert_num'] );
+	$is_inline       = ngarab_is_truthy( $atts['inline'] );
 
 	// Enqueue frontend CSS and the specific Google Font on demand.
 	wp_enqueue_style( 'ngarab-style' );
 	ngarab_enqueue_google_font( $font_key );
+
+	$rendered_content = wp_kses_post( do_shortcode( (string) $content ) );
+	if ( $convert_num ) {
+		$rendered_content = ngarab_convert_arabic_numbers( $rendered_content );
+	}
+	$rendered_content = ngarab_format_ayah_markers( $rendered_content, $ayah_style, $font_key );
+
+	// Inline Mode: renders a clean <span> aligned with surrounding Latin text.
+	if ( $is_inline ) {
+		$inline_style = sprintf( '--ng-arab-font-family: %s;', $font_family );
+		if ( ! empty( $color ) ) {
+			$inline_style .= sprintf( ' --ng-arab-color: %s;', $color );
+		}
+		if ( isset( $raw_atts['size'] ) && '' !== (string) $raw_atts['size'] ) {
+			$inline_style .= sprintf( ' --ng-arab-inline-size: %dpt;', $font_size );
+		}
+
+		return sprintf(
+			'<span class="arab-inline" lang="ar" dir="rtl" style="%s">%s</span>',
+			esc_attr( $inline_style ),
+			$rendered_content
+		);
+	}
 
 	// Only enqueue frontend JS if an interactive control is enabled on this block.
 	if ( $show_copy || $show_share || $reader_controls || ! empty( $audio_url ) ) {
@@ -92,12 +119,6 @@ function ngarab_shortcode_handler( $atts, $content = null ) {
 	if ( ! empty( $color ) ) {
 		$container_style .= sprintf( ' --ng-arab-color: %s;', $color );
 	}
-
-	$rendered_content = wp_kses_post( do_shortcode( (string) $content ) );
-	if ( $convert_num ) {
-		$rendered_content = ngarab_convert_arabic_numbers( $rendered_content );
-	}
-	$rendered_content = ngarab_format_ayah_markers( $rendered_content, $ayah_style, $font_key );
 
 	$plain_arabic = trim( wp_strip_all_tags( $rendered_content ) );
 	$has_meta     = ! empty( $atts['trans'] ) || ! empty( $atts['trj'] );
