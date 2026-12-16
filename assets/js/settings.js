@@ -30,8 +30,6 @@ document.addEventListener('DOMContentLoaded', function() {
 
         // Update Line Height
         if (heightInput) {
-            preview.style.lineHeight = (heightInput.value / (sizeInput ? sizeInput.value * 1.33 : 32)) + ''; 
-            // Simplified line-height calculation for preview
             preview.style.lineHeight = heightInput.value + 'px';
         }
     }

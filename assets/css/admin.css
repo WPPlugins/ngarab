@@ -1,10 +1,9 @@
-@import url('https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:ital,wght@0,400;0,700;1,400;1,700&family=Lateef:wght@200;300;400;500;600;700;800&family=Noto+Nastaliq+Urdu:wght@400..700&family=Scheherazade+New:wght@400;500;600;700&family=Outfit:wght@300;400;500;600;700&display=swap');
-
 @font-face {
     font-family: 'LPMQ';
     src: url('../font/LPMQ.woff2') format('woff2');
     font-weight: normal;
     font-style: normal;
+    font-display: swap;
 }
 
 /* Main Container */
@@ -276,7 +275,15 @@
 }
 
 .ngarab-switch input {
-    display: none;
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.ngarab-switch:has(input:focus-visible)::before {
+    outline: 2px solid #2271b1;
+    outline-offset: 2px;
 }
 
 .ngarab-switch::before {

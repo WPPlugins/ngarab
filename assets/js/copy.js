@@ -1,31 +1,36 @@
-document.addEventListener('DOMContentLoaded', function() {
-    // WordPress core uses ClipboardJS, but some environments might use Clipboard
-    const ClipboardHandler = window.ClipboardJS || window.Clipboard;
-    
-    if (typeof ClipboardHandler !== 'undefined') {
-        const clipboard = new ClipboardHandler('.arab-copy-btn');
+document.addEventListener( 'DOMContentLoaded', function() {
+	// WordPress core uses ClipboardJS, but some environments might expose Clipboard.
+	const ClipboardHandler = window.ClipboardJS || window.Clipboard;
 
-        clipboard.on('success', function(e) {
-            const button = e.trigger;
-            const originalHTML = button.innerHTML;
-            const copiedText = (typeof ngarab_copy_vars !== 'undefined') ? ngarab_copy_vars.copied_text : 'Copied!';
-            
-            button.classList.add('arab-copy-success');
-            button.innerText = copiedText;
-            
-            setTimeout(() => {
-                button.classList.remove('arab-copy-success');
-                button.innerHTML = originalHTML;
-            }, 2000);
+	if ( typeof ClipboardHandler === 'undefined' ) {
+		return;
+	}
 
-            e.clearSelection();
-        });
+	const clipboard = new ClipboardHandler( '.arab-copy-btn' );
+	const copiedText = ( typeof window.ngarab_copy_vars !== 'undefined' && window.ngarab_copy_vars.copied_text )
+		? window.ngarab_copy_vars.copied_text
+		: 'Copied!';
 
-        clipboard.on('error', function(e) {
-            console.error('Action:', e.action);
-            console.error('Trigger:', e.trigger);
-        });
-    } else {
-        console.warn('(ng)Arab: ClipboardJS library not found.');
-    }
-});
+	clipboard.on( 'success', function( e ) {
+		const button = e.trigger;
+
+		if ( ! button.dataset.originalLabel ) {
+			button.dataset.originalLabel = button.textContent;
+		}
+
+		if ( button._ngarabCopyTimer ) {
+			clearTimeout( button._ngarabCopyTimer );
+		}
+
+		button.classList.add( 'arab-copy-success' );
+		button.textContent = copiedText;
+
+		button._ngarabCopyTimer = setTimeout( function() {
+			button.classList.remove( 'arab-copy-success' );
+			button.textContent = button.dataset.originalLabel;
+			button._ngarabCopyTimer = null;
+		}, 2000 );
+
+		e.clearSelection();
+	} );
+} );

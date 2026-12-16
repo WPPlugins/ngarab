@@ -2,10 +2,10 @@
 Contributors: khoirulaksara
 Donate link: https://paypal.me/gonzsky
 Tags: arabic, font, quran, typography, lpmq
-Requires at least: 5.0
+Requires at least: 5.8
 Tested up to: 7.0
-Stable tag: 3.1.1
-Requires PHP: 7.2
+Stable tag: 3.2.0
+Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -34,7 +34,7 @@ The plugin utilizes professional Arabic fonts in lightweight WOFF2 format, ensur
 == Frequently Asked Questions ==
 
 = How do I use the new features? =
-You can use the **(ng)Arab block** in Gutenberg for the best experience. For shortcodes, use: `[ngarab font="lateef" color="#ff0000" trans="Bismillah" trj="Dengan nama Allah" copy="yes"] Teks Arab [/ngarab]`.
+You can use the **(ng)Arab block** in Gutenberg for the best experience. For shortcodes, use: `[ngarab font="lateef" color="#ff0000" trans="Bismillah" trj="Dengan nama Allah" show_copy="1"] Teks Arab [/ngarab]`.
 
 = Where can I change the font and size? =
 Navigate to **Settings -> (ng)Arab** in your WordPress dashboard to find all customization options.
@@ -47,9 +47,11 @@ Navigate to **Settings -> (ng)Arab** in your WordPress dashboard to find all cus
 4. Block editor interface.
 
 == Upgrade Notice ==
+= 3.2.0 =
+Major performance, security, and WordPress 7.0 compatibility update: conditional asset loading, on-demand Google Fonts, Block API v3 support, and security hardening.
+
 = 3.1.1 =
 Tested up to: 7.0
-
 
 = 3.1.0 =
 Arabic Number Conversion & Enhanced RTL Editor. This update adds support for converting Western digits to Arabic numerals and improves the right-to-left editing experience.
@@ -58,6 +60,14 @@ Arabic Number Conversion & Enhanced RTL Editor. This update adds support for con
 Initial Official Release. This version includes full Gutenberg support, premium typography, and repository-compliant security updates.
 
 == Changelog ==
+= 3.2.0 =
+* **Performance**: Conditional frontend asset loading — CSS and JS are now loaded only on pages containing the `[ngarab]` shortcode or `(ng)Arab` block, and the clipboard script only loads when the Copy button is enabled.
+* **Performance**: Removed render-blocking `@import` Google Fonts from CSS; Google Fonts now load on demand for the active font only (zero external requests when using local LPMQ font) with `font-display: swap`.
+* **Performance**: Reused WordPress core's built-in `clipboard` script handle, removed per-request `get_file_data()` and `filemtime()` disk I/O, and restricted admin files/hooks to `is_admin()`.
+* **Block Editor**: Upgraded `(ng)Arab` block to Block API v3 (`useBlockProps`) for full WordPress 6.3–7.0 iframed editor compatibility, synced saved defaults into the editor preview, fixed missing `align` and `convertNum` PHP attributes, and added a server-side fallback for legacy `ngarab/main` blocks.
+* **Security**: Added strict sanitization for shortcode `size`, `height`, `color`, `align`, and content (`wp_kses_post`), capability checks on the settings page, and `rel="noopener noreferrer"` on external links.
+* **Bug Fixes**: Fixed Classic Editor TinyMCE `copy="yes"` vs `show_copy="1"` mismatch (with legacy alias preserved), guarded `wp.i18n` in Classic Editor, fixed rapid double-click on the Copy button, and added `ngarab_convert_numbers` cleanup to `uninstall.php`.
+
 = 3.1.1 =
 Tested up to: 7.0
 

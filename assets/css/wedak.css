@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Amiri&family=Amiri+Quran&family=Lateef&family=Noto+Nastaliq+Urdu&family=Scheherazade+New&display=swap');
-
 :root {
   --ng-arab-font-size: 24pt;
   --ng-arab-line-height: 45px;
@@ -12,6 +10,7 @@
   src: url('../font/LPMQ.woff2') format('woff2');
   font-weight: normal;
   font-style: normal;
+  font-display: swap;
 }
 
 .arab {
